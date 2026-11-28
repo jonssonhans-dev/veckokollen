@@ -247,6 +247,7 @@
     let avatars = { Elsa: '🦊', Nils: '🚀', Pappa: '☕', Alla: '🏠' };
     let moods = { Elsa: '', Nils: '', Pappa: '' };
     let countdownConfig = { title: 'Jullov 🎄', date: '2026-12-22' };
+    let lunchRatings = {}; // format: { '2026-12-01_lyckeby': 'up' | 'neutral' | 'down' }
 
     const avatarChoices = ['🦊', '🐱', '🦄', '⚽', '🎨', '🚀', '🦖', '🎮', '🚴', '☕', '🎸', '🌟'];
 
@@ -359,14 +360,14 @@
     }
 
     const dinnerCatalog = [
-      { title: "🌮 Tacos med tillbehör", tags: ["taco", "färs"] },
+      { title: "🌮 Tacos med tillbehör", tags: ["taco", "färs"], favorite: true },
+      { title: "🍕 Hemmagjord pizza", tags: ["pizza"], favorite: true },
+      { title: "🥞 Pannkakor med sylt & grädde", tags: ["pannkak", "soppa"], favorite: true },
+      { title: "🍔 Hemmagjorda hamburgare", tags: ["färs", "burgare"], favorite: true },
       { title: "🍝 Pasta Carbonara", tags: ["pasta", "spaghetti", "makaron"] },
       { title: "🍗 Ugnsrostad kyckling & klyftpotatis", tags: ["kyckling"] },
       { title: "🐟 Lax i ugn med potatis & kall sås", tags: ["fisk", "lax", "torsk", "sej"] },
-      { title: "🥞 Pannkakor med sylt & grädde", tags: ["pannkak", "soppa"] },
-      { title: "🍔 Hemmagjorda hamburgare", tags: ["färs", "burgare"] },
       { title: "🍛 Korv stroganoff med ris", tags: ["korv", "ris"] },
-      { title: "🍕 Hemmagjord pizza", tags: ["pizza"] },
       { title: "🥩 Köttbullar & makaroner", tags: ["köttbull", "färs", "pasta"] },
       { title: "🍜 Wok med nudlar & grönsaker", tags: ["nudlar", "wok"] },
       { title: "🥔 Pyttipanna med stekt ägg", tags: ["pytt"] },
@@ -389,6 +390,13 @@
           } else if (p.person.startsWith('_mood_')) {
             const name = p.person.replace('_mood_', '');
             moods[name] = (p.avatar === '-' ? '' : p.avatar);
+          } else if (p.person.startsWith('_rate_')) {
+            const key = p.person.replace('_rate_', '');
+            if (p.avatar && p.avatar !== '-') {
+              lunchRatings[key] = p.avatar;
+            } else {
+              delete lunchRatings[key];
+            }
           } else {
             avatars[p.person] = p.avatar;
           }
@@ -396,6 +404,45 @@
       }
       updateUserUI();
       render();
+    }
+
+    async function rateSchoolLunch(iso, schoolKey, vote) {
+      const key = `${iso}_${schoolKey}`;
+      const newVote = lunchRatings[key] === vote ? '' : vote;
+      if (newVote) {
+        lunchRatings[key] = newVote;
+      } else {
+        delete lunchRatings[key];
+      }
+      render();
+      await db.from('profiles').upsert({
+        person: `_rate_${key}`,
+        avatar: newVote || '-'
+      });
+    }
+
+    function renderLunchRatingControls(iso, schoolKey, foodText, compact = false) {
+      if (!foodText || foodText === 'Ingen meny') return '';
+      const current = lunchRatings[`${iso}_${schoolKey}`] || '';
+      const opts = [
+        { id: 'down', icon: '👎', activeCls: 'bg-rose-100 border-rose-300 scale-105' },
+        { id: 'neutral', icon: '😐', activeCls: 'bg-amber-100 border-amber-300 scale-105' },
+        { id: 'up', icon: '👍', activeCls: 'bg-emerald-100 border-emerald-300 scale-105' }
+      ];
+
+      const btnSize = compact ? 'w-5 h-5 text-[11px]' : 'w-6 h-6 text-xs';
+
+      return `
+        <div class="inline-flex items-center gap-0.5 shrink-0">
+          ${opts.map(o => {
+            const isSel = current === o.id;
+            const style = isSel
+              ? `${o.activeCls} border opacity-100 shadow-2xs`
+              : 'border border-transparent opacity-35 grayscale hover:opacity-80 hover:grayscale-0';
+            return `<button type="button" onclick="rateSchoolLunch('${iso}', '${schoolKey}', '${o.id}')" title="Betygsätt lunchen" class="${btnSize} rounded-md flex items-center justify-center transition ${style}">${o.icon}</button>`;
+          }).join('')}
+        </div>
+      `;
     }
 
     async function fetchSchoolLunch() {
@@ -515,13 +562,11 @@
       selectMood(txt);
     }
 
-    // Formaterar status så att ev. beskrivningstext efter emojin skalas bort (t.ex. "😎 Chill" -> "😎")
     function formatCompactMood(rawMood) {
       if (!rawMood || rawMood === '-') return '';
       const trimmed = rawMood.trim();
       if (trimmed.includes(' ')) {
         const firstPart = trimmed.split(/\s+/)[0];
-        // Om första delen inte innehåller vanliga bokstäver/siffror är det en ren emoji -> returnera bara den
         if (!/^[a-zA-ZåäöÅÄÖ0-9]+$/.test(firstPart)) {
           return firstPart;
         }
@@ -630,17 +675,24 @@
       const lyckebyFood = (schoolMenus.lyckeby[iso] || '').toLowerCase();
       const hagaFood = (schoolMenus.haga[iso] || '').toLowerCase();
       const combinedLunch = `${lyckebyFood} ${hagaFood}`;
+      const hasThumbsDown = lunchRatings[`${iso}_lyckeby`] === 'down' || lunchRatings[`${iso}_haga`] === 'down';
 
-      const suitable = dinnerCatalog.filter(meal => !meal.tags.some(tag => combinedLunch.includes(tag)));
-      const list = suitable.length ? suitable : dinnerCatalog;
+      let suitable = dinnerCatalog.filter(meal => !meal.tags.some(tag => combinedLunch.includes(tag)));
+      if (!suitable.length) suitable = [...dinnerCatalog];
+
+      // Om lunchen fick tumme ned, lyft fram extra populära middagsfavoriter först
+      if (hasThumbsDown) {
+        suitable.sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
+      }
 
       const picks = [];
       for (let i = 0; i < 4; i++) {
-        picks.push(list[(dinnerOffset + i) % list.length]);
+        picks.push(suitable[(dinnerOffset + i) % suitable.length]);
       }
 
+      const badLunchNote = hasThumbsDown ? ' (👎 på lunchen – här kommer extra goda förslag!)' : '';
       document.getElementById('lunch-context-hint').textContent = combinedLunch.trim()
-        ? `Skolmat denna dag: ${schoolMenus.lyckeby[iso] || '-'} / ${schoolMenus.haga[iso] || '-'}`
+        ? `Skolmat: ${schoolMenus.lyckeby[iso] || '-'}${badLunchNote}`
         : "Inga skolluncher registrerade denna dag.";
 
       document.getElementById('smart-dinner-chips').innerHTML = picks.map(p => `
@@ -1103,9 +1155,19 @@
               </div>
             </div>
             ${(showLyckeby || showHaga) ? `
-              <div class="text-[11px] text-slate-500 bg-slate-50/90 px-2.5 py-1.5 rounded-lg mb-2 flex flex-col gap-0.5">
-                ${showLyckeby ? `<div><span class="font-semibold text-indigo-600">${avatars.Elsa} Lyckeby:</span> ${lyckebyFood}</div>` : ''}
-                ${showHaga ? `<div><span class="font-semibold text-emerald-600">${avatars.Nils} Haga:</span> ${hagaFood}</div>` : ''}
+              <div class="text-[11px] text-slate-500 bg-slate-50/90 px-2.5 py-1.5 rounded-lg mb-2 flex flex-col gap-1">
+                ${showLyckeby ? `
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1"><span class="font-semibold text-indigo-600">${avatars.Elsa} Lyckeby:</span> ${lyckebyFood}</div>
+                    ${renderLunchRatingControls(d.iso, 'lyckeby', lyckebyFood, true)}
+                  </div>
+                ` : ''}
+                ${showHaga ? `
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1"><span class="font-semibold text-emerald-600">${avatars.Nils} Haga:</span> ${hagaFood}</div>
+                    ${renderLunchRatingControls(d.iso, 'haga', hagaFood, true)}
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
             <div class="space-y-1.5">
@@ -1193,6 +1255,9 @@
         main.innerHTML = renderHomeworkRadar() + weekendCards;
       } else {
         const dayEvents = events.filter(e => e.event_date === currentDay.iso).sort((a, b) => (a.start_time || "99:99").localeCompare(b.start_time || "99:99"));
+        const lyckebyFood = schoolMenus.lyckeby[currentDay.iso] || 'Ingen meny';
+        const hagaFood = schoolMenus.haga[currentDay.iso] || 'Ingen meny';
+
         const schoolFoodHtml = !currentDay.isWeekend ? `
           <section>
             <div class="flex justify-between items-center mb-2">
@@ -1200,13 +1265,23 @@
               <button onclick="openSheet('${currentDay.iso}', 'dinner')" class="text-[11px] font-bold text-emerald-700">+ Önska middag</button>
             </div>
             <div class="grid grid-cols-2 gap-2.5">
-              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                <span class="text-[11px] font-bold text-indigo-600 block">${avatars.Elsa} Lyckebyskolan</span>
-                <p class="text-xs text-slate-700 mt-1">${schoolMenus.lyckeby[currentDay.iso] || 'Ingen meny'}</p>
+              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+                <div>
+                  <span class="text-[11px] font-bold text-indigo-600 block">${avatars.Elsa} Lyckebyskolan</span>
+                  <p class="text-xs text-slate-700 mt-1">${lyckebyFood}</p>
+                </div>
+                <div class="mt-2 pt-1.5 border-t border-slate-100 flex justify-end">
+                  ${renderLunchRatingControls(currentDay.iso, 'lyckeby', lyckebyFood, false)}
+                </div>
               </div>
-              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
-                <span class="text-[11px] font-bold text-emerald-600 block">${avatars.Nils} Hagaskolan</span>
-                <p class="text-xs text-slate-700 mt-1">${schoolMenus.haga[currentDay.iso] || 'Ingen meny'}</p>
+              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+                <div>
+                  <span class="text-[11px] font-bold text-emerald-600 block">${avatars.Nils} Hagaskolan</span>
+                  <p class="text-xs text-slate-700 mt-1">${hagaFood}</p>
+                </div>
+                <div class="mt-2 pt-1.5 border-t border-slate-100 flex justify-end">
+                  ${renderLunchRatingControls(currentDay.iso, 'haga', hagaFood, false)}
+                </div>
               </div>
             </div>
           </section>
