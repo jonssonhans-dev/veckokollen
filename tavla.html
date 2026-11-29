@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Veckokollen – Storskärm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Topprad -->
+  <header id="board-header" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-3.5 shadow-md flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl font-extrabold tracking-tight">Veckokollen</h1>
+          <span id="live-clock" class="text-lg font-mono font-bold bg-white/10 px-2.5 py-0.5 rounded-lg text-sky-200">--:--</span>
+          <span id="live-date" class="text-sm text-slate-300 font-medium"></span>
+        </div>
+      </div>
+      <div id="weather-pill" class="flex items-center gap-2 bg-white/15 border border-white/20 px-3.5 py-1.5 rounded-full text-sm font-semibold">
+        <span>⏳</span><span>Hämtar väder...</span>
+      </div>
+    </div>
+
+    <!-- Statusar, Nedräkning & Kontroller -->
+    <div class="flex items-center gap-3 flex-wrap">
+      <div id="family-moods" class="flex items-center gap-2"></div>
+      <div id="countdown-pill"></div>
+
+      <div class="flex items-center gap-1 bg-white/10 border border-white/15 rounded-full px-2 py-1">
+        <button onclick="changeStartWeek(-1)" class="px-2 py-0.5 text-xs font-bold hover:text-sky-300" title="Föregående vecka">◀</button>
+        <button onclick="resetStartWeek()" class="px-2 py-0.5 text-xs font-bold hover:text-sky-300" title="Återgå till denna vecka">Idag</button>
+        <button onclick="changeStartWeek(1)" class="px-2 py-0.5 text-xs font-bold hover:text-sky-300" title="Nästa vecka">▶</button>
+      </div>
+
+      <button onclick="toggleBoardAdmin()" id="admin-lock-btn" class="text-xs font-bold px-3 py-1.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
+        🔒 Lås upp Pappa
+      </button>
+      <a href="/" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 transition">📱 Mobilvy</a>
+    </div>
+  </header>
+
+  <!-- Huvudyta: Sidopanel + 2-veckorsschema -->
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1800px] w-full mx-auto">
+
+    <!-- Vänster sidopanel (3 kolumner på storskärm) -->
+    <aside class="lg:col-span-3 flex flex-col gap-4">
+      <!-- Dagens middag & Förslag -->
+      <section id="today-focus-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs"></section>
+
+      <!-- Pluggradar -->
+      <section id="homework-panel" class="bg-rose-50/80 rounded-2xl border border-rose-200 p-4 shadow-xs flex-1"></section>
+    </aside>
+
+    <!-- Höger 2-veckorsöversikt (9 kolumner på storskärm) -->
+    <main class="lg:col-span-9 flex flex-col gap-4" id="two-week-board"></main>
+  </div>
+
+  <!-- Enkel modal för att lägga till på storskärmen -->
+  <div id="quick-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-base font-bold" id="modal-title">Lägg till</h3>
+        <button onclick="closeQuickModal()" class="text-slate-400 font-bold text-lg px-2">✕</button>
+      </div>
+      <form id="quick-form" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Typ</label>
+            <select id="qm-type" onchange="toggleModalFields()" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+              <option value="event">📅 Aktivitet</option>
+              <option value="dinner">🍽️ Middag</option>
+              <option value="homework">📚 Läxa / Prov</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Gäller</label>
+            <select id="qm-person" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+              <option value="Elsa">Elsa</option>
+              <option value="Nils">Nils</option>
+              <option value="Pappa">Pappa</option>
+              <option value="Alla">Alla</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Titel</label>
+          <input type="text" id="qm-title" required placeholder="Vad händer / Middagsrätt / Läxa..." class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Datum</label>
+            <input type="date" id="qm-date" required class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+          </div>
+          <div id="qm-time-box">
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Tid (valfritt)</label>
+            <input type="time" id="qm-time" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl">Spara</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://stymtfwmdhkiaruzqllo.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_65AIXWtnRB3tMkLJAHsjLw_X92O1cXP';
+    const ADMIN_PIN = '1234';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let isAdmin = localStorage.getItem('veckokollen_user') === 'Pappa';
+    let kidsWeekParity = localStorage.getItem('veckokollen_parity') || 'even';
+    let weekOffset = 0;
+
+    let avatars = { Elsa: '🦊', Nils: '🚀', Pappa: '☕', Alla: '🏠' };
+    let moods = { Elsa: '', Nils: '', Pappa: '' };
+    let countdownConfig = { title: 'Jullov 🎄', date: '2026-12-22' };
+    let lunchRatings = {};
+    let rawEvents = [];
+    let homeworks = [];
+    let schoolMenus = { lyckeby: {}, haga: {} };
+    let weatherCache = {};
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('live-date').textContent = now.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+    setInterval(updateClock, 15000);
+    updateClock();
+
+    function getISOWeekNumber(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function buildWeekDays(offset = 0) {
+      const now = new Date();
+      now.setDate(now.getDate() + offset * 7);
+      const dayOfWeek = now.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diffToMonday);
+
+      const todayIso = new Date().toISOString().split('T')[0];
+      const names = [
+        { short: 'Mån', full: 'Måndag' },
+        { short: 'Tis', full: 'Tisdag' },
+        { short: 'Ons', full: 'Onsdag' },
+        { short: 'Tor', full: 'Torsdag' },
+        { short: 'Fre', full: 'Fredag' },
+        { short: 'Lör', full: 'Lördag' },
+        { short: 'Sön', full: 'Söndag' }
+      ];
+      const months = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+      return names.map((n, i) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const iso = d.toISOString().split('T')[0];
+        return {
+          ...n,
+          iso,
+          weekday: d.getDay(),
+          dateLabel: `${d.getDate()} ${months[d.getMonth()]}`,
+          isWeekend: i >= 5,
+          isToday: iso === todayIso,
+          isPast: iso < todayIso
+        };
+      });
+    }
+
+    function isKidsWeek(weekNum) {
+      const isEven = weekNum % 2 === 0;
+      return (kidsWeekParity === 'even' && isEven) || (kidsWeekParity === 'odd' && !isEven);
+    }
+
+    function getExpandedEventsForDays(days) {
+      const weekStart = days[0].iso;
+      const weekEnd = days[6].iso;
+      const dispWeekNum = getISOWeekNumber(new Date(days[0].iso + 'T12:00:00'));
+      const result = [];
+
+      rawEvents.forEach(ev => {
+        const rec = ev.recurrence || 'none';
+        if (rec === 'none') {
+          if (ev.event_date >= weekStart && ev.event_date <= weekEnd) result.push(ev);
+        } else {
+          const origDate = new Date(ev.event_date + 'T12:00:00');
+          const origWeekday = origDate.getDay();
+          const targetDay = days.find(d => d.weekday === origWeekday);
+          if (targetDay && targetDay.iso >= ev.event_date) {
+            if (rec === 'weekly') {
+              result.push({ ...ev, event_date: targetDay.iso });
+            } else if (rec === 'biweekly') {
+              const origWeek = getISOWeekNumber(origDate);
+              if (origWeek % 2 === dispWeekNum % 2) result.push({ ...ev, event_date: targetDay.iso });
+            }
+          }
+        }
+      });
+      return result;
+    }
+
+    function formatCompactMood(rawMood) {
+      if (!rawMood || rawMood === '-') return '';
+      const trimmed = rawMood.trim();
+      if (trimmed.includes(' ')) {
+        const firstPart = trimmed.split(/\s+/)[0];
+        if (!/^[a-zA-ZåäöÅÄÖ0-9]+$/.test(firstPart)) return firstPart;
+      }
+      return trimmed;
+    }
+
+    function toggleBoardAdmin() {
+      if (isAdmin) {
+        isAdmin = false;
+        localStorage.removeItem('veckokollen_user');
+      } else {
+        const pin = prompt("Ange föräldra-PIN för Pappa:");
+        if (pin !== ADMIN_PIN) return alert("Fel PIN-kod");
+        isAdmin = true;
+        localStorage.setItem('veckokollen_user', 'Pappa');
+      }
+      renderBoard();
+    }
+
+    function changeStartWeek(delta) {
+      weekOffset += delta;
+      renderBoard();
+    }
+
+    function resetStartWeek() {
+      weekOffset = 0;
+      renderBoard();
+    }
+
+    async function loadAllData() {
+      const [evRes, hwRes, profRes] = await Promise.all([
+        db.from('events').select('*'),
+        db.from('homeworks').select('*').order('due_date', { ascending: true }),
+        db.from('profiles').select('*')
+      ]);
+
+      if (evRes.data) rawEvents = evRes.data;
+      if (hwRes.data) homeworks = hwRes.data;
+      if (profRes.data) {
+        profRes.data.forEach(p => {
+          if (p.person === '_countdown' && p.avatar) {
+            try { countdownConfig = JSON.parse(p.avatar); } catch (e) {}
+          } else if (p.person.startsWith('_mood_')) {
+            const name = p.person.replace('_mood_', '');
+            moods[name] = (p.avatar === '-' ? '' : p.avatar);
+          } else if (p.person.startsWith('_rate_')) {
+            const key = p.person.replace('_rate_', '');
+            if (p.avatar && p.avatar !== '-') lunchRatings[key] = p.avatar;
+            else delete lunchRatings[key];
+          } else {
+            avatars[p.person] = p.avatar;
+          }
+        });
+      }
+      renderBoard();
+    }
+
+    async function fetchSchoolLunch() {
+      try {
+        const res = await fetch('/api/lunch');
+        if (res.ok) {
+          schoolMenus = await res.json();
+          renderBoard();
+        }
+      } catch (e) {}
+    }
+
+    function interpretWeatherCode(code) {
+      if (code === 0) return { icon: "☀️", text: "Klart" };
+      if (code <= 3) return { icon: "⛅", text: "Halvklart" };
+      if (code <= 48) return { icon: "🌫️", text: "Dimma" };
+      if (code <= 67) return { icon: "🌧️", text: "Regn" };
+      if (code <= 77) return { icon: "❄️", text: "Snö" };
+      if (code <= 82) return { icon: "🌦️", text: "Skurar" };
+      return { icon: "🌨️", text: "Snöbyar" };
+    }
+
+    function getClothingTip(temp, code) {
+      if (code >= 51 && code <= 67) return "☔ Regnkläder";
+      if (temp <= 0) return "🧤 Overall / Vinterjacka";
+      if (temp <= 8) return "🧥 Vinterjacka";
+      if (temp <= 15) return "🧥 Skaljacka";
+      return "👕 T-shirt / Tröja";
+    }
+
+    async function fetchHaningeWeather() {
+      try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=59.167&longitude=18.145&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FStockholm&forecast_days=14";
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const currTemp = Math.round(data.current.temperature_2m);
+        const currCode = data.current.weather_code;
+        const currInfo = interpretWeatherCode(currCode);
+        document.getElementById('weather-pill').innerHTML = `<span>${currInfo.icon}</span><span>${currTemp}°C • ${getClothingTip(currTemp, currCode)}</span>`;
+
+        data.daily.time.forEach((dateStr, i) => {
+          const info = interpretWeatherCode(data.daily.weather_code[i]);
+          const maxT = Math.round(data.daily.temperature_2m_max[i]);
+          const minT = Math.round(data.daily.temperature_2m_min[i]);
+          weatherCache[dateStr] = { icon: info.icon, range: `${minT}°/${maxT}°` };
+        });
+        renderBoard();
+      } catch (e) {}
+    }
+
+    async function toggleHomework(id) {
+      const hw = homeworks.find(h => h.id === id);
+      if (!hw) return;
+      const target = hw.target_count || 1;
+      const current = hw.completed_count ?? (hw.done ? target : 0);
+      const nextCount = current >= target ? 0 : current + 1;
+      hw.completed_count = nextCount;
+      hw.done = nextCount >= target;
+      renderBoard();
+      await db.from('homeworks').update({ completed_count: nextCount, done: hw.done }).eq('id', id);
+    }
+
+    async function rateLunch(iso, schoolKey, vote) {
+      const key = `${iso}_${schoolKey}`;
+      const next = lunchRatings[key] === vote ? '' : vote;
+      if (next) lunchRatings[key] = next;
+      else delete lunchRatings[key];
+      renderBoard();
+      await db.from('profiles').upsert({ person: `_rate_${key}`, avatar: next || '-' });
+    }
+
+    async function approveEvent(id) {
+      const ev = rawEvents.find(e => e.id === id);
+      if (!ev) return;
+      ev.status = 'confirmed';
+      renderBoard();
+      await db.from('events').update({ status: 'confirmed' }).eq('id', id);
+    }
+
+    async function deleteEvent(id) {
+      if (!confirm("Ta bort denna punkt?")) return;
+      rawEvents = rawEvents.filter(e => e.id !== id);
+      renderBoard();
+      await db.from('events').delete().eq('id', id);
+    }
+
+    function openQuickModal(iso, defaultType = 'event') {
+      document.getElementById('qm-date').value = iso;
+      document.getElementById('qm-type').value = defaultType;
+      document.getElementById('qm-title').value = '';
+      document.getElementById('qm-time').value = '';
+      toggleModalFields();
+      const modal = document.getElementById('quick-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    }
+
+    function closeQuickModal() {
+      const modal = document.getElementById('quick-modal');
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+
+    function toggleModalFields() {
+      const t = document.getElementById('qm-type').value;
+      document.getElementById('qm-time-box').classList.toggle('hidden', t !== 'event');
+    }
+
+    document.getElementById('quick-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const type = document.getElementById('qm-type').value;
+      const person = document.getElementById('qm-person').value;
+      const title = document.getElementById('qm-title').value;
+      const date = document.getElementById('qm-date').value;
+      const time = document.getElementById('qm-time').value || null;
+      closeQuickModal();
+
+      if (type === 'homework') {
+        const hwPerson = (person === 'Elsa' || person === 'Nils') ? person : 'Elsa';
+        const { data } = await db.from('homeworks').insert([{
+          person: hwPerson, title, hw_type: 'weekly', due_date: date, target_count: 1, recurrence: 'weekly', done: false, completed_count: 0
+        }]).select();
+        if (data) { homeworks.push(data[0]); renderBoard(); }
+      } else {
+        const isDinner = type === 'dinner';
+        const { data } = await db.from('events').insert([{
+          event_date: date,
+          start_time: isDinner ? null : time,
+          person: isDinner ? (isAdmin ? 'Alla' : person) : person,
+          title: isDinner ? `Middag: ${title}` : title,
+          status: isAdmin ? 'confirmed' : 'pending',
+          is_dinner: isDinner,
+          recurrence: 'none'
+        }]).select();
+        if (data) { rawEvents.push(data[0]); renderBoard(); }
+      }
+    });
+
+    function getPersonPill(person) {
+      const emo = avatars[person] || '👤';
+      if (person === 'Elsa') return { txt: `${emo} Elsa`, cls: 'bg-indigo-100 text-indigo-800' };
+      if (person === 'Nils') return { txt: `${emo} Nils`, cls: 'bg-emerald-100 text-emerald-800' };
+      if (person === 'Pappa') return { txt: `${emo} Pappa`, cls: 'bg-slate-200 text-slate-800' };
+      return { txt: `${emo} Alla`, cls: 'bg-purple-100 text-purple-800' };
+    }
+
+    function renderWeekRow(offset, labelPrefix) {
+      const days = buildWeekDays(offset);
+      const weekNum = getISOWeekNumber(new Date(days[0].iso + 'T12:00:00'));
+      const kidsHere = isKidsWeek(weekNum);
+      const events = getExpandedEventsForDays(days);
+
+      const weekBadge = kidsHere
+        ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">🏠 Barnvecka</span>`
+        : `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">☕ Egen vecka</span>`;
+
+      const colsHtml = days.map(d => {
+        const w = weatherCache[d.iso];
+        const dayEvents = events
+          .filter(e => e.event_date === d.iso)
+          .sort((a, b) => (a.start_time || '99:99').localeCompare(b.start_time || '99:99'));
+        const lunchText = schoolMenus.lyckeby[d.iso] || '';
+        const rating = lunchRatings[`${d.iso}_lyckeby`] || '';
+
+        const cardCls = d.isToday
+          ? 'bg-white border-indigo-500 ring-2 ring-indigo-200 shadow-sm'
+          : (d.isPast ? 'bg-slate-100/70 border-slate-200 opacity-60' : (d.isWeekend ? 'bg-indigo-50/40 border-indigo-200' : 'bg-white border-slate-200'));
+
+        return `
+          <div class="rounded-xl border p-2.5 flex flex-col justify-between min-h-[210px] ${cardCls}">
+            <div>
+              <!-- Dag-header -->
+              <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+                <div>
+                  <span class="text-xs font-extrabold text-slate-900 block">${d.full} ${d.dateLabel}</span>
+                  ${w ? `<span class="text-[11px] text-sky-700 font-semibold">${w.icon} ${w.range}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1">
+                  ${d.isToday ? `<span class="text-[10px] font-bold bg-indigo-600 text-white px-1.5 py-0.5 rounded">IDAG</span>` : ''}
+                  <button onclick="openQuickModal('${d.iso}')" title="Lägg till" class="w-5 h-5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 font-bold text-xs flex items-center justify-center">+</button>
+                </div>
+              </div>
+
+              <!-- Skolmat + kompakt betyg -->
+              ${(!d.isWeekend && lunchText) ? `
+                <div class="bg-slate-50 border border-slate-200/70 rounded-lg p-1.5 mb-2 text-[11px]">
+                  <p class="text-slate-700 leading-snug line-clamp-2" title="${lunchText}">🍽️ ${lunchText}</p>
+                  <div class="flex justify-end gap-0.5 mt-1">
+                    ${['down', 'neutral', 'up'].map(v => {
+                      const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
+                      const act = rating === v ? 'bg-amber-100 border-amber-300 opacity-100' : 'opacity-35 grayscale hover:opacity-80';
+                      return `<button onclick="rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-5 h-5 text-[10px] rounded border border-transparent ${act}">${ico}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <!-- Händelser & Middag -->
+              <div class="space-y-1.5">
+                ${dayEvents.map(ev => {
+                  const p = getPersonPill(ev.person);
+                  const isPending = ev.status === 'pending';
+                  const evBg = isPending ? 'bg-amber-50 border-amber-300 border-dashed' : (ev.is_dinner ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200');
+                  return `
+                    <div class="p-1.5 rounded-lg border text-[11px] ${evBg}">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="font-bold px-1.5 py-0.2 rounded text-[10px] ${p.cls}">${p.txt}</span>
+                        <div class="flex items-center gap-1">
+                          ${ev.start_time ? `<span class="font-semibold text-slate-500">${ev.start_time}</span>` : ''}
+                          ${(isAdmin && isPending) ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-1 rounded text-[10px] font-bold">✓</button>` : ''}
+                          ${isAdmin ? `<button onclick="deleteEvent('${ev.id}')" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>` : ''}
+                        </div>
+                      </div>
+                      <p class="font-medium text-slate-800 mt-0.5 leading-snug">${ev.title}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section class="bg-white/70 rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-base font-extrabold text-slate-900">${labelPrefix} • Vecka ${weekNum}</h2>
+              ${weekBadge}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-2.5">
+            ${colsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderBoard() {
+      // Låsknapp
+      const lockBtn = document.getElementById('admin-lock-btn');
+      lockBtn.textContent = isAdmin ? '🔓 Pappa-läge aktivt' : '🔒 Lås upp Pappa';
+      lockBtn.className = isAdmin
+        ? 'text-xs font-bold px-3 py-1.5 rounded-full border border-amber-300 bg-amber-200 text-amber-950 transition'
+        : 'text-xs font-bold px-3 py-1.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition';
+
+      // Statusar i toppen
+      const activeMoods = ['Elsa', 'Nils', 'Pappa'].filter(u => moods[u] && moods[u] !== '-');
+      document.getElementById('family-moods').innerHTML = activeMoods.map(u =>
+        `<span class="bg-white/15 border border-white/20 px-2.5 py-1 rounded-full text-xs font-bold">${avatars[u] || '👤'} ${u}: ${formatCompactMood(moods[u])}</span>`
+      ).join('');
+
+      // Nedräkning
+      const cdEl = document.getElementById('countdown-pill');
+      if (countdownConfig.title && countdownConfig.date) {
+        const diffDays = Math.ceil((new Date(countdownConfig.date + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000);
+        cdEl.innerHTML = diffDays >= 0
+          ? `<span class="bg-indigo-500 text-white px-3 py-1 rounded-full text-xs font-bold">⏳ ${diffDays === 0 ? 'Idag!' : diffDays + ' d'} • ${countdownConfig.title}</span>`
+          : '';
+      }
+
+      // Dagens middag & väntande förslag i sidopanelen
+      const todayIso = new Date().toISOString().split('T')[0];
+      const todayDinners = rawEvents.filter(e => e.event_date === todayIso && (e.is_dinner || (e.title && e.title.toLowerCase().startsWith('middag:'))));
+      const pendingAll = rawEvents.filter(e => e.status === 'pending');
+
+      document.getElementById('today-focus-card').innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">🍽️ Kvällens middag</h2>
+          <button onclick="openQuickModal('${todayIso}', 'dinner')" class="text-xs font-bold text-emerald-700 hover:underline">+ Ändra</button>
+        </div>
+        ${todayDinners.length
+          ? todayDinners.map(d => `<p class="text-sm font-bold text-slate-900 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">${d.title.replace(/^Middag:\s*/i, '')}</p>`).join('')
+          : `<p class="text-xs text-slate-400 italic">Ingen middag spikad för idag ännu.</p>`}
+        ${pendingAll.length > 0 ? `
+          <div class="mt-3 pt-3 border-t border-slate-100">
+            <span class="text-xs font-bold text-amber-800 block mb-1.5">💡 Väntande förslag (${pendingAll.length})</span>
+            <div class="space-y-1.5">
+              ${pendingAll.map(ev => `
+                <div class="bg-amber-50 border border-amber-200 rounded-lg p-2 text-xs flex items-center justify-between gap-2">
+                  <div>
+                    <span class="font-bold">${ev.person}:</span> ${ev.title} <span class="text-slate-400">(${ev.event_date.slice(5)})</span>
+                  </div>
+                  ${isAdmin ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-2 py-0.5 rounded font-bold">✓</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      // Pluggradar i sidopanelen
+      const openTasks = homeworks.filter(h => !h.done);
+      document.getElementById('homework-panel').innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-900">📚 Pluggradar</h2>
+            <span class="text-xs font-bold bg-rose-200 text-rose-950 px-2 py-0.5 rounded-full">${openTasks.length} kvar</span>
+          </div>
+          <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-xs font-bold bg-white border border-rose-200 text-rose-700 px-2 py-0.5 rounded-lg">+ Läxa</button>
+        </div>
+        <div class="space-y-2">
+          ${homeworks.length === 0 ? `<p class="text-xs text-slate-500 italic">Inga läxor eller prov just nu!</p>` : ''}
+          ${homeworks.map(hw => {
+            const p = getPersonPill(hw.person);
+            const target = hw.target_count || 1;
+            const completed = hw.completed_count ?? (hw.done ? target : 0);
+            return `
+              <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer bg-white p-2.5 rounded-xl border ${hw.done ? 'border-slate-200 opacity-60' : 'border-rose-200 hover:border-rose-400'} transition">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded ${p.cls}">${p.txt}</span>
+                  <span class="text-[11px] font-semibold text-slate-500">Senast ${hw.due_date.slice(5)}</span>
+                </div>
+                <p class="text-xs font-bold text-slate-800 ${hw.done ? 'line-through' : ''}">${hw.title}</p>
+                ${target > 1 ? `
+                  <div class="flex gap-1 mt-1.5">
+                    ${Array.from({ length: target }).map((_, i) => `<span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${i < completed ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'}">${i < completed ? '✓' : i + 1}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // Rendera innevarande vecka + nästa vecka
+      document.getElementById('two-week-board').innerHTML =
+        renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vecka 1') +
+        renderWeekRow(weekOffset + 1, weekOffset === 0 ? 'Nästa vecka' : 'Vecka 2');
+    }
+
+    // Starta och auto-uppdatera var 2:a minut i bakgrunden
+    renderBoard();
+    loadAllData();
+    fetchSchoolLunch();
+    fetchHaningeWeather();
+    setInterval(loadAllData, 120000);
+    setInterval(fetchSchoolLunch, 1800000);
+    setInterval(fetchHaningeWeather, 1800000);
+  </script>
+</body>
+</html>
