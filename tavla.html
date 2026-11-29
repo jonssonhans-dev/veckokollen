@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+<body id="board-body" class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-500">
 
   <!-- Topprad -->
   <header id="board-header" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-3.5 shadow-md flex flex-wrap items-center justify-between gap-4">
@@ -35,6 +35,10 @@
         <button onclick="changeStartWeek(1)" class="px-2 py-0.5 text-xs font-bold hover:text-sky-300" title="Nästa vecka">▶</button>
       </div>
 
+      <button onclick="toggleNightModeManual()" id="night-toggle-btn" title="Växla dag-/kvällsläge" class="text-xs font-bold px-2.5 py-1.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
+        🌙
+      </button>
+
       <button onclick="toggleBoardAdmin()" id="admin-lock-btn" class="text-xs font-bold px-3 py-1.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
         🔒 Lås upp Pappa
       </button>
@@ -45,22 +49,22 @@
   <!-- Huvudyta: Sidopanel + 2-veckorsschema -->
   <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1800px] w-full mx-auto">
 
-    <!-- Vänster sidopanel (3 kolumner på storskärm) -->
+    <!-- Vänster sidopanel -->
     <aside class="lg:col-span-3 flex flex-col gap-4">
       <!-- Dagens middag & Förslag -->
-      <section id="today-focus-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs"></section>
+      <section id="today-focus-card" class="rounded-2xl border p-4 shadow-xs transition-colors"></section>
 
       <!-- Pluggradar -->
-      <section id="homework-panel" class="bg-rose-50/80 rounded-2xl border border-rose-200 p-4 shadow-xs flex-1"></section>
+      <section id="homework-panel" class="rounded-2xl border p-4 shadow-xs flex-1 transition-colors"></section>
     </aside>
 
-    <!-- Höger 2-veckorsöversikt (9 kolumner på storskärm) -->
+    <!-- Höger 2-veckorsöversikt -->
     <main class="lg:col-span-9 flex flex-col gap-4" id="two-week-board"></main>
   </div>
 
   <!-- Enkel modal för att lägga till på storskärmen -->
-  <div id="quick-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl">
+  <div id="quick-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white text-slate-800 w-full max-w-md rounded-2xl p-5 shadow-2xl">
       <div class="flex justify-between items-center mb-3">
         <h3 class="text-base font-bold" id="modal-title">Lägg till</h3>
         <button onclick="closeQuickModal()" class="text-slate-400 font-bold text-lg px-2">✕</button>
@@ -114,6 +118,7 @@
     let isAdmin = localStorage.getItem('veckokollen_user') === 'Pappa';
     let kidsWeekParity = localStorage.getItem('veckokollen_parity') || 'even';
     let weekOffset = 0;
+    let manualNightOverride = null; // null = auto (20:00–06:00), true = mörkt, false = ljust
 
     let avatars = { Elsa: '🦊', Nils: '🚀', Pappa: '☕', Alla: '🏠' };
     let moods = { Elsa: '', Nils: '', Pappa: '' };
@@ -124,10 +129,30 @@
     let schoolMenus = { lyckeby: {}, haga: {} };
     let weatherCache = {};
 
+    function isNightMode() {
+      if (manualNightOverride !== null) return manualNightOverride;
+      const hour = new Date().getHours();
+      return hour >= 20 || hour < 6;
+    }
+
+    function toggleNightModeManual() {
+      manualNightOverride = !isNightMode();
+      renderBoard();
+    }
+
+    let lastNightState = isNightMode();
+
     function updateClock() {
       const now = new Date();
       document.getElementById('live-clock').textContent = now.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
       document.getElementById('live-date').textContent = now.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      // Återställ manuell override vid ny dag/timme om det behövs och rendera om vid skifte 20:00 / 06:00
+      const currentNight = isNightMode();
+      if (currentNight !== lastNightState) {
+        lastNightState = currentNight;
+        renderBoard();
+      }
     }
     setInterval(updateClock, 15000);
     updateClock();
@@ -406,23 +431,29 @@
       }
     });
 
-    function getPersonPill(person) {
+    function getPersonPill(person, dark) {
       const emo = avatars[person] || '👤';
+      if (dark) {
+        if (person === 'Elsa') return { txt: `${emo} Elsa`, cls: 'bg-indigo-950 text-indigo-200 border border-indigo-800' };
+        if (person === 'Nils') return { txt: `${emo} Nils`, cls: 'bg-emerald-950 text-emerald-200 border border-emerald-800' };
+        if (person === 'Pappa') return { txt: `${emo} Pappa`, cls: 'bg-slate-800 text-slate-200 border border-slate-700' };
+        return { txt: `${emo} Alla`, cls: 'bg-purple-950 text-purple-200 border border-purple-800' };
+      }
       if (person === 'Elsa') return { txt: `${emo} Elsa`, cls: 'bg-indigo-100 text-indigo-800' };
       if (person === 'Nils') return { txt: `${emo} Nils`, cls: 'bg-emerald-100 text-emerald-800' };
       if (person === 'Pappa') return { txt: `${emo} Pappa`, cls: 'bg-slate-200 text-slate-800' };
       return { txt: `${emo} Alla`, cls: 'bg-purple-100 text-purple-800' };
     }
 
-    function renderWeekRow(offset, labelPrefix) {
+    function renderWeekRow(offset, labelPrefix, dark) {
       const days = buildWeekDays(offset);
       const weekNum = getISOWeekNumber(new Date(days[0].iso + 'T12:00:00'));
       const kidsHere = isKidsWeek(weekNum);
       const events = getExpandedEventsForDays(days);
 
       const weekBadge = kidsHere
-        ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">🏠 Barnvecka</span>`
-        : `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">☕ Egen vecka</span>`;
+        ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800' : 'bg-emerald-100 text-emerald-900 border-emerald-300'}">🏠 Barnvecka</span>`
+        : `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-amber-950/80 text-amber-300 border-amber-800' : 'bg-amber-100 text-amber-900 border-amber-300'}">☕ Egen vecka</span>`;
 
       const colsHtml = days.map(d => {
         const w = weatherCache[d.iso];
@@ -432,33 +463,42 @@
         const lunchText = schoolMenus.lyckeby[d.iso] || '';
         const rating = lunchRatings[`${d.iso}_lyckeby`] || '';
 
-        const cardCls = d.isToday
-          ? 'bg-white border-indigo-500 ring-2 ring-indigo-200 shadow-sm'
-          : (d.isPast ? 'bg-slate-100/70 border-slate-200 opacity-60' : (d.isWeekend ? 'bg-indigo-50/40 border-indigo-200' : 'bg-white border-slate-200'));
+        let cardCls;
+        if (dark) {
+          cardCls = d.isToday
+            ? 'bg-slate-900 border-indigo-500 ring-2 ring-indigo-500/30 shadow-md'
+            : (d.isPast ? 'bg-slate-900/40 border-slate-800/70 opacity-50' : (d.isWeekend ? 'bg-indigo-950/25 border-indigo-900/50' : 'bg-slate-900/85 border-slate-800'));
+        } else {
+          cardCls = d.isToday
+            ? 'bg-white border-indigo-500 ring-2 ring-indigo-200 shadow-sm'
+            : (d.isPast ? 'bg-slate-100/70 border-slate-200 opacity-60' : (d.isWeekend ? 'bg-indigo-50/40 border-indigo-200' : 'bg-white border-slate-200'));
+        }
 
         return `
-          <div class="rounded-xl border p-2.5 flex flex-col justify-between min-h-[210px] ${cardCls}">
+          <div class="rounded-xl border p-2.5 flex flex-col justify-between min-h-[210px] transition-colors ${cardCls}">
             <div>
               <!-- Dag-header -->
-              <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+              <div class="flex items-center justify-between border-b ${dark ? 'border-slate-800' : 'border-slate-100'} pb-1.5 mb-2">
                 <div>
-                  <span class="text-xs font-extrabold text-slate-900 block">${d.full} ${d.dateLabel}</span>
-                  ${w ? `<span class="text-[11px] text-sky-700 font-semibold">${w.icon} ${w.range}</span>` : ''}
+                  <span class="text-xs font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'} block">${d.full} ${d.dateLabel}</span>
+                  ${w ? `<span class="text-[11px] ${dark ? 'text-sky-400' : 'text-sky-700'} font-semibold">${w.icon} ${w.range}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1">
                   ${d.isToday ? `<span class="text-[10px] font-bold bg-indigo-600 text-white px-1.5 py-0.5 rounded">IDAG</span>` : ''}
-                  <button onclick="openQuickModal('${d.iso}')" title="Lägg till" class="w-5 h-5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 font-bold text-xs flex items-center justify-center">+</button>
+                  <button onclick="openQuickModal('${d.iso}')" title="Lägg till" class="w-5 h-5 rounded font-bold text-xs flex items-center justify-center ${dark ? 'bg-slate-800 hover:bg-indigo-900 text-slate-300' : 'bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700'}">+</button>
                 </div>
               </div>
 
               <!-- Skolmat + kompakt betyg -->
               ${(!d.isWeekend && lunchText) ? `
-                <div class="bg-slate-50 border border-slate-200/70 rounded-lg p-1.5 mb-2 text-[11px]">
-                  <p class="text-slate-700 leading-snug line-clamp-2" title="${lunchText}">🍽️ ${lunchText}</p>
+                <div class="rounded-lg p-1.5 mb-2 text-[11px] border ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
+                  <p class="${dark ? 'text-slate-300' : 'text-slate-700'} leading-snug line-clamp-2" title="${lunchText}">🍽️ ${lunchText}</p>
                   <div class="flex justify-end gap-0.5 mt-1">
                     ${['down', 'neutral', 'up'].map(v => {
                       const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
-                      const act = rating === v ? 'bg-amber-100 border-amber-300 opacity-100' : 'opacity-35 grayscale hover:opacity-80';
+                      const act = rating === v
+                        ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
+                        : 'opacity-35 grayscale hover:opacity-80';
                       return `<button onclick="rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-5 h-5 text-[10px] rounded border border-transparent ${act}">${ico}</button>`;
                     }).join('')}
                   </div>
@@ -468,20 +508,29 @@
               <!-- Händelser & Middag -->
               <div class="space-y-1.5">
                 ${dayEvents.map(ev => {
-                  const p = getPersonPill(ev.person);
+                  const p = getPersonPill(ev.person, dark);
                   const isPending = ev.status === 'pending';
-                  const evBg = isPending ? 'bg-amber-50 border-amber-300 border-dashed' : (ev.is_dinner ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200');
+                  let evBg;
+                  if (dark) {
+                    evBg = isPending
+                      ? 'bg-amber-950/50 border-amber-700/70 border-dashed'
+                      : (ev.is_dinner ? 'bg-emerald-950/45 border-emerald-800/70' : 'bg-slate-800/90 border-slate-700/80');
+                  } else {
+                    evBg = isPending
+                      ? 'bg-amber-50 border-amber-300 border-dashed'
+                      : (ev.is_dinner ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200');
+                  }
                   return `
                     <div class="p-1.5 rounded-lg border text-[11px] ${evBg}">
                       <div class="flex items-center justify-between gap-1">
                         <span class="font-bold px-1.5 py-0.2 rounded text-[10px] ${p.cls}">${p.txt}</span>
                         <div class="flex items-center gap-1">
-                          ${ev.start_time ? `<span class="font-semibold text-slate-500">${ev.start_time}</span>` : ''}
+                          ${ev.start_time ? `<span class="font-semibold ${dark ? 'text-slate-400' : 'text-slate-500'}">${ev.start_time}</span>` : ''}
                           ${(isAdmin && isPending) ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-1 rounded text-[10px] font-bold">✓</button>` : ''}
-                          ${isAdmin ? `<button onclick="deleteEvent('${ev.id}')" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>` : ''}
+                          ${isAdmin ? `<button onclick="deleteEvent('${ev.id}')" class="text-slate-400 hover:text-rose-500 font-bold">✕</button>` : ''}
                         </div>
                       </div>
-                      <p class="font-medium text-slate-800 mt-0.5 leading-snug">${ev.title}</p>
+                      <p class="font-medium ${dark ? 'text-slate-100' : 'text-slate-800'} mt-0.5 leading-snug">${ev.title}</p>
                     </div>
                   `;
                 }).join('')}
@@ -492,10 +541,10 @@
       }).join('');
 
       return `
-        <section class="bg-white/70 rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
+        <section class="rounded-2xl border p-3.5 shadow-2xs transition-colors ${dark ? 'bg-slate-900/50 border-slate-800' : 'bg-white/70 border-slate-200'}">
           <div class="flex items-center justify-between mb-2.5">
             <div class="flex items-center gap-2.5">
-              <h2 class="text-base font-extrabold text-slate-900">${labelPrefix} • Vecka ${weekNum}</h2>
+              <h2 class="text-base font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'}">${labelPrefix} • Vecka ${weekNum}</h2>
               ${weekBadge}
             </div>
           </div>
@@ -507,6 +556,18 @@
     }
 
     function renderBoard() {
+      const dark = isNightMode();
+
+      // Bakgrund och text på hela sidan
+      document.getElementById('board-body').className = dark
+        ? 'bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-500'
+        : 'bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-500';
+
+      // Kvällslägesknapp
+      const nightBtn = document.getElementById('night-toggle-btn');
+      nightBtn.textContent = dark ? '☀️' : '🌙';
+      nightBtn.title = dark ? 'Byt till ljust dagläge' : 'Byt till mörkt kvällsläge';
+
       // Låsknapp
       const lockBtn = document.getElementById('admin-lock-btn');
       lockBtn.textContent = isAdmin ? '🔓 Pappa-läge aktivt' : '🔒 Lås upp Pappa';
@@ -534,22 +595,25 @@
       const todayDinners = rawEvents.filter(e => e.event_date === todayIso && (e.is_dinner || (e.title && e.title.toLowerCase().startsWith('middag:'))));
       const pendingAll = rawEvents.filter(e => e.status === 'pending');
 
-      document.getElementById('today-focus-card').innerHTML = `
+      const focusCard = document.getElementById('today-focus-card');
+      focusCard.className = `rounded-2xl border p-4 shadow-xs transition-colors ${dark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`;
+
+      focusCard.innerHTML = `
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">🍽️ Kvällens middag</h2>
-          <button onclick="openQuickModal('${todayIso}', 'dinner')" class="text-xs font-bold text-emerald-700 hover:underline">+ Ändra</button>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider ${dark ? 'text-emerald-400' : 'text-emerald-800'}">🍽️ Kvällens middag</h2>
+          <button onclick="openQuickModal('${todayIso}', 'dinner')" class="text-xs font-bold ${dark ? 'text-emerald-400' : 'text-emerald-700'} hover:underline">+ Ändra</button>
         </div>
         ${todayDinners.length
-          ? todayDinners.map(d => `<p class="text-sm font-bold text-slate-900 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">${d.title.replace(/^Middag:\s*/i, '')}</p>`).join('')
-          : `<p class="text-xs text-slate-400 italic">Ingen middag spikad för idag ännu.</p>`}
+          ? todayDinners.map(d => `<p class="text-sm font-bold rounded-xl p-2.5 border ${dark ? 'text-emerald-100 bg-emerald-950/60 border-emerald-800' : 'text-slate-900 bg-emerald-50 border-emerald-200'}">${d.title.replace(/^Middag:\s*/i, '')}</p>`).join('')
+          : `<p class="text-xs ${dark ? 'text-slate-500' : 'text-slate-400'} italic">Ingen middag spikad för idag ännu.</p>`}
         ${pendingAll.length > 0 ? `
-          <div class="mt-3 pt-3 border-t border-slate-100">
-            <span class="text-xs font-bold text-amber-800 block mb-1.5">💡 Väntande förslag (${pendingAll.length})</span>
+          <div class="mt-3 pt-3 border-t ${dark ? 'border-slate-800' : 'border-slate-100'}">
+            <span class="text-xs font-bold ${dark ? 'text-amber-400' : 'text-amber-800'} block mb-1.5">💡 Väntande förslag (${pendingAll.length})</span>
             <div class="space-y-1.5">
               ${pendingAll.map(ev => `
-                <div class="bg-amber-50 border border-amber-200 rounded-lg p-2 text-xs flex items-center justify-between gap-2">
+                <div class="rounded-lg p-2 text-xs flex items-center justify-between gap-2 border ${dark ? 'bg-amber-950/40 border-amber-800/70' : 'bg-amber-50 border-amber-200'}">
                   <div>
-                    <span class="font-bold">${ev.person}:</span> ${ev.title} <span class="text-slate-400">(${ev.event_date.slice(5)})</span>
+                    <span class="font-bold">${ev.person}:</span> ${ev.title} <span class="${dark ? 'text-slate-400' : 'text-slate-400'}">(${ev.event_date.slice(5)})</span>
                   </div>
                   ${isAdmin ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-2 py-0.5 rounded font-bold">✓</button>` : ''}
                 </div>
@@ -561,30 +625,37 @@
 
       // Pluggradar i sidopanelen
       const openTasks = homeworks.filter(h => !h.done);
-      document.getElementById('homework-panel').innerHTML = `
+      const hwPanel = document.getElementById('homework-panel');
+      hwPanel.className = `rounded-2xl border p-4 shadow-xs flex-1 transition-colors ${dark ? 'bg-slate-900/90 border-rose-900/50' : 'bg-rose-50/80 border-rose-200'}`;
+
+      hwPanel.innerHTML = `
         <div class="flex items-center justify-between mb-3">
           <div class="flex items-center gap-2">
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-900">📚 Pluggradar</h2>
-            <span class="text-xs font-bold bg-rose-200 text-rose-950 px-2 py-0.5 rounded-full">${openTasks.length} kvar</span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider ${dark ? 'text-rose-300' : 'text-rose-900'}">📚 Pluggradar</h2>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full ${dark ? 'bg-rose-950 text-rose-200 border border-rose-800' : 'bg-rose-200 text-rose-950'}">${openTasks.length} kvar</span>
           </div>
-          <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-xs font-bold bg-white border border-rose-200 text-rose-700 px-2 py-0.5 rounded-lg">+ Läxa</button>
+          <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-xs font-bold px-2 py-0.5 rounded-lg border ${dark ? 'bg-slate-800 border-slate-700 text-rose-300' : 'bg-white border-rose-200 text-rose-700'}">+ Läxa</button>
         </div>
         <div class="space-y-2">
-          ${homeworks.length === 0 ? `<p class="text-xs text-slate-500 italic">Inga läxor eller prov just nu!</p>` : ''}
+          ${homeworks.length === 0 ? `<p class="text-xs ${dark ? 'text-slate-500' : 'text-slate-500'} italic">Inga läxor eller prov just nu!</p>` : ''}
           ${homeworks.map(hw => {
-            const p = getPersonPill(hw.person);
+            const p = getPersonPill(hw.person, dark);
             const target = hw.target_count || 1;
             const completed = hw.completed_count ?? (hw.done ? target : 0);
+            const cardStyle = dark
+              ? (hw.done ? 'bg-slate-900/50 border-slate-800 opacity-50' : 'bg-slate-800 border-rose-900/60 hover:border-rose-600')
+              : (hw.done ? 'bg-white border-slate-200 opacity-60' : 'bg-white border-rose-200 hover:border-rose-400');
+
             return `
-              <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer bg-white p-2.5 rounded-xl border ${hw.done ? 'border-slate-200 opacity-60' : 'border-rose-200 hover:border-rose-400'} transition">
+              <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2.5 rounded-xl border transition ${cardStyle}">
                 <div class="flex items-center justify-between gap-1 mb-1">
                   <span class="text-[11px] font-bold px-2 py-0.5 rounded ${p.cls}">${p.txt}</span>
-                  <span class="text-[11px] font-semibold text-slate-500">Senast ${hw.due_date.slice(5)}</span>
+                  <span class="text-[11px] font-semibold ${dark ? 'text-slate-400' : 'text-slate-500'}">Senast ${hw.due_date.slice(5)}</span>
                 </div>
-                <p class="text-xs font-bold text-slate-800 ${hw.done ? 'line-through' : ''}">${hw.title}</p>
+                <p class="text-xs font-bold ${dark ? 'text-slate-100' : 'text-slate-800'} ${hw.done ? 'line-through' : ''}">${hw.title}</p>
                 ${target > 1 ? `
                   <div class="flex gap-1 mt-1.5">
-                    ${Array.from({ length: target }).map((_, i) => `<span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${i < completed ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'}">${i < completed ? '✓' : i + 1}</span>`).join('')}
+                    ${Array.from({ length: target }).map((_, i) => `<span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${i < completed ? 'bg-emerald-600 text-white' : (dark ? 'bg-slate-700 text-slate-400' : 'bg-slate-100 text-slate-400')}">${i < completed ? '✓' : i + 1}</span>`).join('')}
                   </div>
                 ` : ''}
               </div>
@@ -595,8 +666,8 @@
 
       // Rendera innevarande vecka + nästa vecka
       document.getElementById('two-week-board').innerHTML =
-        renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vecka 1') +
-        renderWeekRow(weekOffset + 1, weekOffset === 0 ? 'Nästa vecka' : 'Vecka 2');
+        renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vecka 1', dark) +
+        renderWeekRow(weekOffset + 1, weekOffset === 0 ? 'Nästa vecka' : 'Vecka 2', dark);
     }
 
     // Starta och auto-uppdatera var 2:a minut i bakgrunden
