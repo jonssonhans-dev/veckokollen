@@ -1210,7 +1210,15 @@
         </div>
       `;
 
-      main.innerHTML = filterBarHtml + renderHomeworkRadar() + weekdaysHtml + weekendHtml;
+      const boardLinkHtml = `
+  <div class="pt-3 pb-1 text-center">
+    <a href="/tavla.html" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 bg-white border border-slate-200 px-3.5 py-2 rounded-full shadow-2xs transition">
+      🖥️ Öppna storskärmsvy (2 veckor)
+    </a>
+  </div>
+`;
+
+main.innerHTML = filterBarHtml + renderHomeworkRadar() + weekdaysHtml + weekendHtml + boardLinkHtml;
     }
 
     function renderChildView() {
