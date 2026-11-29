@@ -9,7 +9,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body class="bg-slate-200 text-slate-800 font-sans pb-24">
@@ -137,6 +136,7 @@
           <label class="block text-xs font-semibold text-slate-500 mb-1">Vems läxa / prov?</label>
           <div class="grid grid-cols-2 gap-2" id="person-buttons-hw"></div>
         </div>
+        <div class="flex flex-wrap gap-1.5" id="hw-quick-chips"></div>
         <input type="text" id="hw-title" required placeholder="Ämne / Vad ska göras?" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -250,6 +250,7 @@
     let countdownConfig = { title: 'Jullov 🎄', date: '2026-12-22' };
     let lunchRatings = {}; // format: { '2026-12-01_lyckeby': 'up' | 'neutral' | 'down' }
     let unseenHomeworkIds = [];
+    let packedBagState = JSON.parse(localStorage.getItem('veckokollen_packed') || '{}');
 
     const avatarChoices = ['🦊', '🐱', '🦄', '⚽', '🎨', '🚀', '🦖', '🎮', '🚴', '☕', '🎸', '🌟'];
 
@@ -946,7 +947,7 @@
       }
     });
 
-   function triggerHomeworkCelebration(allDoneNow) {
+    function triggerHomeworkCelebration(allDoneNow) {
       if (typeof confetti === 'function') {
         confetti({
           particleCount: allDoneNow ? 90 : 45,
@@ -1052,6 +1053,82 @@
         text: `${isNextWeek ? 'Nästa ' : ''}${days[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`,
         isNextWeek
       };
+    }
+
+    function togglePackedItem(key) {
+      packedBagState[key] = !packedBagState[key];
+      localStorage.setItem('veckokollen_packed', JSON.stringify(packedBagState));
+      render();
+    }
+
+    function renderPackBagChecklist(referenceIso) {
+      const refDate = new Date(referenceIso + 'T12:00:00');
+      const nextDate = new Date(refDate);
+      nextDate.setDate(refDate.getDate() + 1);
+      const nextIso = nextDate.toISOString().split('T')[0];
+
+      const nextWeekDays = buildWeekDays(weekOffset + 1);
+      const allRelevantEvents = [
+        ...getExpandedEventsForWeek(),
+        ...getExpandedEventsForDays(nextWeekDays)
+      ];
+
+      const tomorrowEvents = allRelevantEvents.filter(e => {
+        if (e.event_date !== nextIso || e.is_dinner) return false;
+        if (currentUser === 'Elsa' || currentUser === 'Nils') {
+          return e.person === currentUser || e.person === 'Alla';
+        }
+        return true;
+      });
+
+      const packRules = [
+        { keywords: ['idrott', 'gympa'], label: 'Idrott i skolan', items: ['👟 Gympaskor', '👕 Ombyte', '🧴 Handduk'] },
+        { keywords: ['simning', 'simskola', 'bad'], label: 'Simning', items: ['🩱 Badkläder', '🧴 Handduk', '🥽 Simglasögon'] },
+        { keywords: ['träning', 'fotboll', 'innebandy', 'handboll', 'dans'], label: 'Träning', items: ['👟 Träningsskor', '💧 Vattenflaska', '👕 Träningskläder'] },
+        { keywords: ['utflykt', 'matsäck', 'skogen'], label: 'Utflykt', items: ['🎒 Ryggsäck', '🥪 Matsäck / Frukt', '💧 Vattenflaska'] }
+      ];
+
+      const matchedPacks = [];
+      tomorrowEvents.forEach(ev => {
+        const lowerTitle = (ev.title || '').toLowerCase();
+        packRules.forEach(rule => {
+          if (rule.keywords.some(kw => lowerTitle.includes(kw))) {
+            matchedPacks.push({ ev, rule });
+          }
+        });
+      });
+
+      if (matchedPacks.length === 0) return '';
+
+      return `
+        <section class="bg-amber-50/90 border border-amber-200 rounded-xl p-3 shadow-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900">🎒 Packa väskan inför imorgon</span>
+          </div>
+          ${matchedPacks.map(({ ev, rule }) => {
+            const p = getPersonDisplay(ev.person);
+            return `
+              <div class="bg-white rounded-lg p-2.5 border border-amber-200/80 space-y-1.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.cls}">${p.label}</span>
+                  <span class="text-xs font-bold text-slate-800 truncate">${ev.title}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  ${rule.items.map(item => {
+                    const key = `${nextIso}_${ev.id}_${item}`;
+                    const checked = Boolean(packedBagState[key]);
+                    return `
+                      <button type="button" onclick="togglePackedItem('${key}')" class="text-xs font-semibold px-2.5 py-1 rounded-lg border transition ${checked ? 'bg-emerald-100 border-emerald-400 text-emerald-900 line-through opacity-75' : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-400'}">
+                        ${checked ? '✅' : '⬜'} ${item}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+      `;
     }
 
     function renderHomeworkRadar() {
@@ -1353,7 +1430,7 @@
           </section>
         ` : '';
 
-        main.innerHTML = renderHomeworkRadar() + weekendCards + prepNextWeekHtml;
+        main.innerHTML = renderHomeworkRadar() + renderPackBagChecklist(weekDays[6].iso) + weekendCards + prepNextWeekHtml;
       } else {
         const dayEvents = events.filter(e => e.event_date === currentDay.iso).sort((a, b) => (a.start_time || "99:99").localeCompare(b.start_time || "99:99"));
         const lyckebyFood = schoolMenus.lyckeby[currentDay.iso] || 'Ingen meny';
@@ -1390,6 +1467,7 @@
 
         main.innerHTML = `
           ${renderHomeworkRadar()}
+          ${renderPackBagChecklist(currentDay.iso)}
           ${schoolFoodHtml}
           <section>
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">📅 Planering & Förslag</h2>
@@ -1427,6 +1505,19 @@
       document.getElementById('quick-fill-chips').innerHTML = chips.map(c => `
         <button type="button" onclick="quickFill('event', '${c}')" class="text-xs bg-slate-100 hover:bg-indigo-50 px-2.5 py-1 rounded-full border border-slate-200">${c}</button>
       `).join('');
+
+      const hwChips = [
+        { label: '📖 Läsläxa (4x)', title: 'Läsläxa', target: 4, type: 'weekly' },
+        { label: '🔢 Matte', title: 'Matteläxa', target: 1, type: 'weekly' },
+        { label: '🇬🇧 Engelska', title: 'Engelska', target: 1, type: 'weekly' },
+        { label: '📝 Glosor', title: 'Glosor', target: 1, type: 'weekly' },
+        { label: '🌍 SO / NO', title: 'SO / NO', target: 1, type: 'weekly' }
+      ];
+      document.getElementById('hw-quick-chips').innerHTML = hwChips.map(c => `
+        <button type="button" onclick="quickFillHomework('${c.title}', ${c.target}, '${c.type}')" class="text-xs bg-rose-50/80 hover:bg-rose-100 text-rose-900 px-2.5 py-1 rounded-full border border-rose-200 font-medium transition">
+          ${c.label}
+        </button>
+      `).join('');
     }
 
     function render() {
@@ -1439,6 +1530,14 @@
     function quickFill(target, text) {
       if (target === 'event') document.getElementById('input-title').value = text;
       if (target === 'dinner') document.getElementById('dinner-title').value = text;
+    }
+
+    function quickFillHomework(title, target = 1, hwType = 'weekly') {
+      document.getElementById('hw-title').value = title;
+      document.getElementById('hw-type').value = hwType;
+      selectedHwTarget = target;
+      toggleHwRepeatVisibility();
+      renderPersonSelectors();
     }
 
     function setFormCategory(cat) {
