@@ -111,8 +111,7 @@
   <script>
     const SUPABASE_URL = 'https://stymtfwmdhkiaruzqllo.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_65AIXWtnRB3tMkLJAHsjLw_X92O1cXP';
-    const ADMIN_PIN = '1234';
-
+    
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let isAdmin = localStorage.getItem('veckokollen_user') === 'Pappa';
@@ -243,18 +242,29 @@
       return trimmed;
     }
 
-    function toggleBoardAdmin() {
-      if (isAdmin) {
-        isAdmin = false;
-        localStorage.removeItem('veckokollen_user');
-      } else {
-        const pin = prompt("Ange föräldra-PIN för Pappa:");
-        if (pin !== ADMIN_PIN) return alert("Fel PIN-kod");
-        isAdmin = true;
-        localStorage.setItem('veckokollen_user', 'Pappa');
-      }
-      renderBoard();
+async function toggleBoardAdmin() {
+  if (isAdmin) {
+    isAdmin = false;
+    localStorage.removeItem('veckokollen_user');
+  } else {
+    const pin = prompt("Ange föräldra-PIN för Pappa:");
+    if (!pin) return;
+    try {
+      const res = await fetch('/api/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin })
+      });
+      const data = await res.json();
+      if (!data.ok) return alert("Fel PIN-kod");
+    } catch (e) {
+      return alert("Kunde inte verifiera PIN-kod");
     }
+    isAdmin = true;
+    localStorage.setItem('veckokollen_user', 'Pappa');
+  }
+  renderBoard();
+}
 
     function changeStartWeek(delta) {
       weekOffset += delta;
