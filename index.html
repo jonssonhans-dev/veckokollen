@@ -225,8 +225,7 @@
     // ==========================================
     const SUPABASE_URL = 'https://stymtfwmdhkiaruzqllo.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_65AIXWtnRB3tMkLJAHsjLw_X92O1cXP';
-    const ADMIN_PIN = '1234';
-
+    
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     // State
@@ -524,30 +523,32 @@
       }
     }
 
-    function switchUser(user) {
-      if (user === 'Pappa') {
-        const pin = prompt("Ange föräldra-PIN för Pappa:");
-        if (pin !== ADMIN_PIN) return alert("Fel PIN-kod");
-      }
-      currentUser = user;
-      localStorage.setItem('veckokollen_user', user);
-      isAdmin = (user === 'Pappa');
-      if (!isAdmin && weekOffset !== 0) resetWeek();
-      selectedPerson = user;
-      if (user === 'Elsa' || user === 'Nils') selectedHwPerson = user;
-      updateUserUI();
-      openProfilePicker();
-      render();
+    async function switchUser(user) {
+  if (user === 'Pappa') {
+    const pin = prompt("Ange föräldra-PIN för Pappa:");
+    if (!pin) return;
+    try {
+      const res = await fetch('/api/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin })
+      });
+      const data = await res.json();
+      if (!data.ok) return alert("Fel PIN-kod");
+    } catch (e) {
+      return alert("Kunde inte verifiera PIN-kod");
     }
-
-    function setKidsWeekParity(parity) {
-      kidsWeekParity = parity;
-      localStorage.setItem('veckokollen_parity', parity);
-      updateUserUI();
-      openProfilePicker();
-      render();
-    }
-
+  }
+  currentUser = user;
+  localStorage.setItem('veckokollen_user', user);
+  isAdmin = (user === 'Pappa');
+  if (!isAdmin && weekOffset !== 0) resetWeek();
+  selectedPerson = user;
+  if (user === 'Elsa' || user === 'Nils') selectedHwPerson = user;
+  updateUserUI();
+  openProfilePicker();
+  render();
+}
     async function selectMood(statusText) {
       if (!currentUser) return;
       moods[currentUser] = statusText;
