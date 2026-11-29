@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body class="bg-slate-200 text-slate-800 font-sans pb-24">
 
@@ -944,9 +946,28 @@
       }
     });
 
+   function triggerHomeworkCelebration(allDoneNow) {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: allDoneNow ? 90 : 45,
+          spread: allDoneNow ? 75 : 55,
+          origin: { y: 0.65 }
+        });
+      }
+
+      const toast = document.createElement('div');
+      toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs font-extrabold px-4 py-2 rounded-full shadow-lg transition-opacity duration-500 pointer-events-none';
+      toast.textContent = allDoneNow ? '🎉 Grymt! Alla läxor klara!' : '🌟 Snyggt jobbat – läxa klar!';
+      document.body.appendChild(toast);
+
+      setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+      setTimeout(() => { toast.remove(); }, 2300);
+    }
+
     async function toggleHomework(id) {
       const hw = homeworks.find(h => h.id === id);
       if (!hw) return;
+      const wasDone = Boolean(hw.done);
       const target = hw.target_count || 1;
       const current = hw.completed_count ?? (hw.done ? target : 0);
       const nextCount = current >= target ? 0 : current + 1;
@@ -956,6 +977,11 @@
       hw.done = isDone;
       if (isAdmin) await acknowledgeHomework(id);
       render();
+
+      if (!wasDone && isDone) {
+        const personOpenLeft = homeworks.filter(h => h.person === hw.person && !h.done).length;
+        triggerHomeworkCelebration(personOpenLeft === 0);
+      }
 
       await db.from('homeworks').update({
         completed_count: nextCount,
