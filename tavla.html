@@ -14,45 +14,41 @@
 <body id="board-body" class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-500">
 
   <!-- Topprad med extra marginal i överkant (pt-7) för iPadOS Split View-prickar -->
-  <header id="board-header" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 pt-7 pb-2.5 shadow-md flex flex-wrap items-center justify-between gap-2">
+  <header id="board-header" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 pt-7 pb-3 shadow-md flex flex-wrap items-center justify-between gap-2.5">
     <div class="flex items-center gap-3">
-      <div class="flex items-center gap-2">
-        <h1 class="text-xl font-extrabold tracking-tight">Veckokollen</h1>
-        <span id="live-clock" class="text-base font-mono font-bold bg-white/10 px-2 py-0.5 rounded-lg text-sky-200">--:--</span>
-        <span id="live-date" class="text-xs text-slate-300 font-medium capitalize"></span>
-      </div>
-      <div id="weather-pill" class="flex items-center gap-1.5 bg-white/15 border border-white/20 px-3 py-1 rounded-full text-xs font-semibold">
+      <h1 class="text-2xl font-extrabold tracking-tight">Veckokollen</h1>
+      <div id="weather-pill" class="flex items-center gap-1.5 bg-white/15 border border-white/20 px-3.5 py-1.5 rounded-full text-sm font-semibold">
         <span>⏳</span><span>Hämtar väder...</span>
       </div>
     </div>
 
-    <!-- Statusar, Nedräkning & Kontroller -->
+    <!-- Statusar, Nedräkning & Stora pekskärmsknappar -->
     <div class="flex items-center gap-2 flex-wrap">
       <div id="family-moods" class="flex items-center gap-1.5"></div>
       <div id="countdown-pill"></div>
 
       <!-- Snabbhopp: Idag / Nästa v. + stegpilar -->
-      <div class="flex items-center gap-0.5 bg-white/10 border border-white/15 rounded-full px-1.5 py-0.5">
-        <button onclick="changeStartWeek(-1)" class="px-1.5 py-0.5 text-xs font-bold hover:text-sky-300" title="Föregående vecka">◀</button>
-        <button onclick="resetStartWeek()" id="nav-today-btn" class="px-2 py-0.5 text-xs font-bold rounded-full transition" title="Återgå till denna vecka">Idag</button>
-        <button onclick="goToNextWeek()" id="nav-next-btn" class="px-2 py-0.5 text-xs font-bold rounded-full transition" title="Hoppa direkt till nästa vecka">Nästa v.</button>
-        <button onclick="changeStartWeek(1)" class="px-1.5 py-0.5 text-xs font-bold hover:text-sky-300" title="Framåt en vecka">▶</button>
+      <div class="flex items-center gap-1 bg-white/10 border border-white/15 rounded-full px-2 py-1">
+        <button onclick="changeStartWeek(-1)" class="px-2.5 py-1 text-sm font-bold hover:text-sky-300" title="Föregående vecka">◀</button>
+        <button onclick="resetStartWeek()" id="nav-today-btn" class="px-3 py-1 text-sm font-bold rounded-full transition" title="Återgå till denna vecka">Idag</button>
+        <button onclick="goToNextWeek()" id="nav-next-btn" class="px-3 py-1 text-sm font-bold rounded-full transition" title="Hoppa direkt till nästa vecka">Nästa v.</button>
+        <button onclick="changeStartWeek(1)" class="px-2.5 py-1 text-sm font-bold hover:text-sky-300" title="Framåt en vecka">▶</button>
       </div>
 
-      <button onclick="toggleNightModeManual()" id="night-toggle-btn" title="Växla dag-/kvällsläge" class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
+      <button onclick="toggleNightModeManual()" id="night-toggle-btn" title="Växla dag-/kvällsläge" class="text-sm font-bold px-3.5 py-2 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
         🌙
       </button>
 
-      <button onclick="toggleBoardAdmin()" id="admin-lock-btn" class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
+      <button onclick="toggleBoardAdmin()" id="admin-lock-btn" class="text-sm font-bold px-3.5 py-2 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
         🔒 Lås upp Pappa
       </button>
 
       <!-- Växla 1 vecka / 2 veckor (flyttad hit så den går fritt från iPadOS-menyn) -->
-      <button onclick="toggleWeekCount()" id="week-count-btn" title="Växla mellan 1-veckas- och 2-veckorsvy" class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
+      <button onclick="toggleWeekCount()" id="week-count-btn" title="Växla mellan 1-veckas- och 2-veckorsvy" class="text-sm font-bold px-3.5 py-2 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
         2v
       </button>
 
-      <a href="/" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 transition">📱 Mobilvy</a>
+      <a href="/" class="text-sm font-semibold px-3.5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 transition">📱 Mobilvy</a>
     </div>
   </header>
 
@@ -217,14 +213,11 @@
     let lastNightState = isNightMode();
     let lastKnownDateIso = getLocalIsoDate();
 
-    function updateClock() {
+    // Körs i bakgrunden för midnattsbyte och automatiskt nattläge
+    function checkDateAndNightMode() {
       const now = new Date();
-      document.getElementById('live-clock').textContent = now.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-      document.getElementById('live-date').textContent = now.toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' });
-
       const currentDateIso = getLocalIsoDate(now);
       if (currentDateIso !== lastKnownDateIso) {
-        // Midnatt har passerat! Uppdatera datum, byt till aktuell vecka och hämta ny data
         lastKnownDateIso = currentDateIso;
         weekOffset = 0;
         if (activeDetailIso) closeDayDetail();
@@ -240,8 +233,8 @@
         renderBoard();
       }
     }
-    setInterval(updateClock, 15000);
-    updateClock();
+    setInterval(checkDateAndNightMode, 15000);
+    checkDateAndNightMode();
 
     function getISOWeekNumber(date) {
       const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -965,11 +958,11 @@
       const todayNavBtn = document.getElementById('nav-today-btn');
       const nextNavBtn = document.getElementById('nav-next-btn');
       todayNavBtn.className = weekOffset === 0
-        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500/80 text-white transition'
-        : 'px-2 py-0.5 text-xs font-bold rounded-full text-slate-200 hover:text-emerald-300 transition';
+        ? 'px-3 py-1 text-sm font-bold rounded-full bg-emerald-500/80 text-white transition'
+        : 'px-3 py-1 text-sm font-bold rounded-full text-slate-200 hover:text-emerald-300 transition';
       nextNavBtn.className = weekOffset === 1
-        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-500/90 text-white transition'
-        : 'px-2 py-0.5 text-xs font-bold rounded-full text-slate-200 hover:text-indigo-300 transition';
+        ? 'px-3 py-1 text-sm font-bold rounded-full bg-indigo-500/90 text-white transition'
+        : 'px-3 py-1 text-sm font-bold rounded-full text-slate-200 hover:text-indigo-300 transition';
 
       const nightBtn = document.getElementById('night-toggle-btn');
       nightBtn.textContent = dark ? '☀️' : '🌙';
@@ -978,19 +971,19 @@
       const lockBtn = document.getElementById('admin-lock-btn');
       lockBtn.textContent = isAdmin ? '🔓 Pappa-läge aktivt' : '🔒 Lås upp Pappa';
       lockBtn.className = isAdmin
-        ? 'text-xs font-bold px-2.5 py-1 rounded-full border border-amber-300 bg-amber-200 text-amber-950 transition'
-        : 'text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition';
+        ? 'text-sm font-bold px-3.5 py-2 rounded-full border border-amber-300 bg-amber-200 text-amber-950 transition'
+        : 'text-sm font-bold px-3.5 py-2 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition';
 
       const activeMoods = ['Elsa', 'Nils', 'Pappa'].filter(u => moods[u] && moods[u] !== '-');
       document.getElementById('family-moods').innerHTML = activeMoods.map(u =>
-        `<span class="bg-white/15 border border-white/20 px-2 py-0.5 rounded-full text-[11px] font-bold">${avatars[u] || '👤'} ${u}: ${formatCompactMood(moods[u])}</span>`
+        `<span class="bg-white/15 border border-white/20 px-2.5 py-1 rounded-full text-xs font-bold">${avatars[u] || '👤'} ${u}: ${formatCompactMood(moods[u])}</span>`
       ).join('');
 
       const cdEl = document.getElementById('countdown-pill');
       if (countdownConfig.title && countdownConfig.date) {
         const diffDays = Math.ceil((new Date(countdownConfig.date + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000);
         cdEl.innerHTML = diffDays >= 0
-          ? `<span class="bg-indigo-500 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold">⏳ ${diffDays === 0 ? 'Idag!' : diffDays + ' d'} • ${countdownConfig.title}</span>`
+          ? `<span class="bg-indigo-500 text-white px-3 py-1 rounded-full text-xs font-bold">⏳ ${diffDays === 0 ? 'Idag!' : diffDays + ' d'} • ${countdownConfig.title}</span>`
           : '';
       }
 
