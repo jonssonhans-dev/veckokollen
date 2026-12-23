@@ -13,8 +13,8 @@
 </head>
 <body id="board-body" class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-500">
 
-  <!-- Topprad -->
-  <header id="board-header" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 py-2.5 shadow-md flex flex-wrap items-center justify-between gap-2">
+  <!-- Topprad med extra marginal i överkant (pt-7) för iPadOS Split View-prickar -->
+  <header id="board-header" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 pt-7 pb-2.5 shadow-md flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-3">
       <div class="flex items-center gap-2">
         <h1 class="text-xl font-extrabold tracking-tight">Veckokollen</h1>
@@ -31,11 +31,6 @@
       <div id="family-moods" class="flex items-center gap-1.5"></div>
       <div id="countdown-pill"></div>
 
-      <!-- Växla 1 vecka / 2 veckor -->
-      <button onclick="toggleWeekCount()" id="week-count-btn" title="Växla mellan 1-veckas- och 2-veckorsvy" class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
-        2v
-      </button>
-
       <!-- Snabbhopp: Idag / Nästa v. + stegpilar -->
       <div class="flex items-center gap-0.5 bg-white/10 border border-white/15 rounded-full px-1.5 py-0.5">
         <button onclick="changeStartWeek(-1)" class="px-1.5 py-0.5 text-xs font-bold hover:text-sky-300" title="Föregående vecka">◀</button>
@@ -51,6 +46,12 @@
       <button onclick="toggleBoardAdmin()" id="admin-lock-btn" class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
         🔒 Lås upp Pappa
       </button>
+
+      <!-- Växla 1 vecka / 2 veckor (flyttad hit så den går fritt från iPadOS-menyn) -->
+      <button onclick="toggleWeekCount()" id="week-count-btn" title="Växla mellan 1-veckas- och 2-veckorsvy" class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
+        2v
+      </button>
+
       <a href="/" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 transition">📱 Mobilvy</a>
     </div>
   </header>
