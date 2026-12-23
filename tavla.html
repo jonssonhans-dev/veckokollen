@@ -48,17 +48,17 @@
     </div>
   </header>
 
-  <!-- Huvudyta: Sidopanel + 2-veckorsschema (Anpassad för 1024x768 iPad Air 2 i liggande läge) -->
-  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 p-2.5 max-w-[1800px] w-full mx-auto">
+  <!-- Huvudyta: Sidopanel + 2-veckorsschema (Anpassad för både stående & liggande iPad Air 2) -->
+  <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2 p-2 max-w-[1800px] w-full mx-auto">
 
-    <!-- Vänster sidopanel (2 kolumner på iPad för maximal kalenderbredd) -->
-    <aside class="lg:col-span-2 flex flex-col gap-2.5">
+    <!-- Vänster sidopanel -->
+    <aside class="md:col-span-2 flex flex-col gap-2">
       <section id="today-focus-card" class="rounded-2xl border p-3 shadow-xs transition-colors"></section>
       <section id="homework-panel" class="rounded-2xl border p-3 shadow-xs flex-1 transition-colors"></section>
     </aside>
 
-    <!-- Höger 2-veckorsöversikt (10 kolumner på iPad) -->
-    <main class="lg:col-span-10 flex flex-col gap-2.5" id="two-week-board"></main>
+    <!-- Höger 2-veckorsöversikt -->
+    <main class="md:col-span-10 flex flex-col gap-2" id="two-week-board"></main>
   </div>
 
   <!-- Enkel modal för att lägga till på storskärmen -->
@@ -559,7 +559,7 @@
               ${weekBadge}
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-1.5">
+          <div class="grid grid-cols-7 gap-1.5">
             ${colsHtml}
           </div>
         </section>
