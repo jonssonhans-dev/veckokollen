@@ -144,6 +144,35 @@
     let schoolMenus = { lyckeby: {}, haga: {} };
     let weatherCache = {};
 
+    // Auto-återställning efter 5 minuters inaktivitet
+    const IDLE_RESET_MS = 5 * 60 * 1000;
+    let idleTimer = null;
+
+    function resetIdleTimer() {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        let changed = false;
+        if (weekOffset !== 0) {
+          weekOffset = 0;
+          changed = true;
+        }
+        if (activeDetailIso) {
+          closeDayDetail();
+          changed = true;
+        }
+        const quickModal = document.getElementById('quick-modal');
+        if (quickModal && !quickModal.classList.contains('hidden')) {
+          closeQuickModal();
+        }
+        if (changed) renderBoard();
+      }, IDLE_RESET_MS);
+    }
+
+    ['touchstart', 'pointerdown', 'keydown', 'scroll'].forEach(evt => {
+      document.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+    resetIdleTimer();
+
     function isNightMode() {
       if (manualNightOverride !== null) return manualNightOverride;
       const hour = new Date().getHours();
