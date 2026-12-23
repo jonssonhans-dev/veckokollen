@@ -36,10 +36,12 @@
         2v
       </button>
 
+      <!-- Snabbhopp: Idag / Nästa v. + stegpilar -->
       <div class="flex items-center gap-0.5 bg-white/10 border border-white/15 rounded-full px-1.5 py-0.5">
         <button onclick="changeStartWeek(-1)" class="px-1.5 py-0.5 text-xs font-bold hover:text-sky-300" title="Föregående vecka">◀</button>
-        <button onclick="resetStartWeek()" class="px-1.5 py-0.5 text-xs font-bold hover:text-sky-300" title="Återgå till denna vecka">Idag</button>
-        <button onclick="changeStartWeek(1)" class="px-1.5 py-0.5 text-xs font-bold hover:text-sky-300" title="Nästa vecka">▶</button>
+        <button onclick="resetStartWeek()" id="nav-today-btn" class="px-2 py-0.5 text-xs font-bold rounded-full transition" title="Återgå till denna vecka">Idag</button>
+        <button onclick="goToNextWeek()" id="nav-next-btn" class="px-2 py-0.5 text-xs font-bold rounded-full transition" title="Hoppa direkt till nästa vecka">Nästa v.</button>
+        <button onclick="changeStartWeek(1)" class="px-1.5 py-0.5 text-xs font-bold hover:text-sky-300" title="Framåt en vecka">▶</button>
       </div>
 
       <button onclick="toggleNightModeManual()" id="night-toggle-btn" title="Växla dag-/kvällsläge" class="text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition">
@@ -157,6 +159,21 @@
     function toggleWeekCount() {
       showWeeks = showWeeks === 2 ? 1 : 2;
       localStorage.setItem('veckokollen_show_weeks', String(showWeeks));
+      renderBoard();
+    }
+
+    function changeStartWeek(delta) {
+      weekOffset += delta;
+      renderBoard();
+    }
+
+    function resetStartWeek() {
+      weekOffset = 0;
+      renderBoard();
+    }
+
+    function goToNextWeek() {
+      weekOffset = 1;
       renderBoard();
     }
 
@@ -291,16 +308,6 @@
       }
       renderBoard();
       if (activeDetailIso) renderDayDetail(activeDetailIso);
-    }
-
-    function changeStartWeek(delta) {
-      weekOffset += delta;
-      renderBoard();
-    }
-
-    function resetStartWeek() {
-      weekOffset = 0;
-      renderBoard();
     }
 
     async function loadAllData() {
@@ -903,6 +910,16 @@
       const weekBtn = document.getElementById('week-count-btn');
       weekBtn.textContent = showWeeks === 1 ? '1v' : '2v';
       weekBtn.title = showWeeks === 1 ? 'Visar 1 vecka – klicka för 2 veckor' : 'Visar 2 veckor – klicka för 1 vecka';
+
+      // Aktiv markering på Idag / Nästa v.
+      const todayNavBtn = document.getElementById('nav-today-btn');
+      const nextNavBtn = document.getElementById('nav-next-btn');
+      todayNavBtn.className = weekOffset === 0
+        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500/80 text-white transition'
+        : 'px-2 py-0.5 text-xs font-bold rounded-full text-slate-200 hover:text-emerald-300 transition';
+      nextNavBtn.className = weekOffset === 1
+        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-500/90 text-white transition'
+        : 'px-2 py-0.5 text-xs font-bold rounded-full text-slate-200 hover:text-indigo-300 transition';
 
       const nightBtn = document.getElementById('night-toggle-btn');
       nightBtn.textContent = dark ? '☀️' : '🌙';
