@@ -89,34 +89,34 @@
         </div>
         <div class="flex flex-wrap gap-1.5" id="quick-fill-chips"></div>
         <div>
-          <input type="text" id="input-title" required placeholder="Vad händer?" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
+          <input type="text" id="input-title" autocomplete="off" required placeholder="Vad händer?" class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-500 mb-1">Datum</label>
-            <input type="date" id="input-date" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white">
+            <input type="date" id="input-date" required class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-500 mb-1">Tid (valfritt)</label>
-            <input type="time" id="input-time" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
+            <input type="time" id="input-time" class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Upprepning</label>
-          <select id="input-recurrence" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white">
+          <select id="input-recurrence" class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
             <option value="none">Engångshändelse</option>
             <option value="weekly">🔄 Varje vecka (samma veckodag)</option>
             <option value="biweekly">🔁 Varannan vecka (samma veckodag)</option>
           </select>
         </div>
-        <button type="submit" id="submit-btn" class="w-full bg-indigo-600 text-white font-semibold py-3 rounded-xl shadow-md">Skicka förslag</button>
+        <button type="submit" id="submit-btn" class="w-full bg-indigo-600 text-white font-semibold py-3 rounded-xl shadow-md transition focus:outline-none focus:ring-2 focus:ring-indigo-400">Skicka förslag</button>
       </form>
 
       <!-- Formulär 2: Middag -->
       <form id="dinner-form" class="hidden space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Datum</label>
-          <input type="date" id="dinner-date" onchange="updateSmartDinnerSuggestions()" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white">
+          <input type="date" id="dinner-date" onchange="updateSmartDinnerSuggestions()" required class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
         </div>
         <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3">
           <div class="flex justify-between items-center mb-1.5">
@@ -126,8 +126,8 @@
           <p id="lunch-context-hint" class="text-[11px] text-slate-600 mb-2"></p>
           <div id="smart-dinner-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
-        <input type="text" id="dinner-title" required placeholder="Välj ett tips ovan eller skriv middagsrätt..." class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
-        <button type="submit" id="dinner-submit-btn" class="w-full bg-emerald-600 text-white font-semibold py-3 rounded-xl shadow-md">Önska middag</button>
+        <input type="text" id="dinner-title" autocomplete="off" required placeholder="Välj ett tips ovan eller skriv middagsrätt..." class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
+        <button type="submit" id="dinner-submit-btn" class="w-full bg-emerald-600 text-white font-semibold py-3 rounded-xl shadow-md transition focus:outline-none focus:ring-2 focus:ring-emerald-400">Önska middag</button>
       </form>
 
       <!-- Formulär 3: Läxa / Prov -->
@@ -137,18 +137,18 @@
           <div class="grid grid-cols-2 gap-2" id="person-buttons-hw"></div>
         </div>
         <div class="flex flex-wrap gap-1.5" id="hw-quick-chips"></div>
-        <input type="text" id="hw-title" required placeholder="Ämne / Vad ska göras?" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
+        <input type="text" id="hw-title" autocomplete="off" required placeholder="Ämne / Vad ska göras?" class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-500 mb-1">Typ</label>
-            <select id="hw-type" onchange="toggleHwRepeatVisibility()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white">
+            <select id="hw-type" onchange="toggleHwRepeatVisibility()" class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
               <option value="weekly">Veckoläxa (återkommande)</option>
               <option value="exam">Prov / Inlämning (engångs)</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-500 mb-1">Klar senast (dag)</label>
-            <input type="date" id="hw-due" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white">
+            <input type="date" id="hw-due" required class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
           </div>
         </div>
         <!-- Välj antal gånger -->
@@ -156,7 +156,7 @@
           <label class="block text-xs font-semibold text-slate-500 mb-1">Antal gånger (t.ex. läsläxa)</label>
           <div class="grid grid-cols-5 gap-1.5" id="hw-target-buttons"></div>
         </div>
-        <button type="submit" id="hw-submit-btn" class="w-full bg-rose-600 text-white font-semibold py-3 rounded-xl shadow-md">Lägg i pluggradarn</button>
+        <button type="submit" id="hw-submit-btn" class="w-full bg-rose-600 text-white font-semibold py-3 rounded-xl shadow-md transition focus:outline-none focus:ring-2 focus:ring-rose-400">Lägg i pluggradarn</button>
       </form>
     </div>
   </div>
@@ -187,8 +187,8 @@
           <button type="button" onclick="selectMood('😎')" class="py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-[11px] font-bold">😎 Chill</button>
         </div>
         <div class="flex gap-1.5">
-          <input type="text" id="custom-mood-input" maxlength="18" placeholder="Eller egen emoji / kort ord..." class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-          <button type="button" onclick="saveCustomMood()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Sätt</button>
+          <input type="text" id="custom-mood-input" maxlength="18" autocomplete="off" placeholder="Eller egen emoji / kort ord..." class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
+          <button type="button" onclick="saveCustomMood()" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition focus:outline-none focus:ring-2 focus:ring-indigo-400">Sätt</button>
         </div>
       </div>
 
@@ -210,8 +210,8 @@
         <div>
           <span class="text-xs font-bold text-slate-700 block mb-1">⏳ Nedräkning i toppen (valfritt):</span>
           <div class="grid grid-cols-5 gap-1.5">
-            <input type="text" id="countdown-title-input" placeholder="T.ex. Jullov 🎄" class="col-span-3 border border-slate-300 rounded-lg px-2 py-1.5 text-xs">
-            <input type="date" id="countdown-date-input" class="col-span-2 border border-slate-300 rounded-lg px-1.5 py-1.5 text-xs">
+            <input type="text" id="countdown-title-input" autocomplete="off" placeholder="T.ex. Jullov 🎄" class="col-span-3 border border-slate-300 rounded-lg px-2 py-1.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
+            <input type="date" id="countdown-date-input" class="col-span-2 border border-slate-300 rounded-lg px-1.5 py-1.5 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
           </div>
           <button type="button" onclick="saveCountdown()" class="mt-1.5 text-[11px] font-bold text-indigo-600">Spara nedräkning</button>
         </div>
