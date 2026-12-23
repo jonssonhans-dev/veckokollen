@@ -255,6 +255,7 @@
     let moods = { Elsa: '', Nils: '', Pappa: '' };
     let countdownConfig = { title: 'Jullov 🎄', date: '2026-12-22' };
     let lunchRatings = {}; // format: { '2026-12-01_lyckeby': 'up' | 'neutral' | 'down' }
+    let lunchNotes = {};   // format: { '2026-12-01_lyckeby': 'Fick rester' }
     let unseenHomeworkIds = [];
     let packedBagState = {}; // Synkas via Supabase (_packed_bag)
     let hwStreaks = {};      // Synkas via Supabase (_hw_streak)
@@ -421,6 +422,13 @@
             } else {
               delete lunchRatings[key];
             }
+          } else if (p.person.startsWith('_lunch_note_')) {
+            const key = p.person.replace('_lunch_note_', '');
+            if (p.avatar && p.avatar !== '-') {
+              lunchNotes[key] = p.avatar;
+            } else {
+              delete lunchNotes[key];
+            }
           } else if (p.person === '_unseen_hw' && p.avatar) {
             try { unseenHomeworkIds = JSON.parse(p.avatar); } catch(e) { unseenHomeworkIds = []; }
           } else {
@@ -498,9 +506,28 @@
       });
     }
 
+    async function editLunchNote(iso, schoolKey) {
+      const key = `${iso}_${schoolKey}`;
+      const schoolName = schoolKey === 'lyckeby' ? 'Lyckebyskolan' : 'Hagaskolan';
+      const current = lunchNotes[key] || '';
+      const input = prompt(`Kommentar om maten på ${schoolName} (t.ex. "rester", "annan rätt", "jättegod"). Lämna tomt för att ta bort:`, current);
+      if (input === null) return;
+
+      const cleaned = input.trim();
+      if (cleaned) lunchNotes[key] = cleaned;
+      else delete lunchNotes[key];
+
+      render();
+      await db.from('profiles').upsert({
+        person: `_lunch_note_${key}`,
+        avatar: cleaned || '-'
+      });
+    }
+
     function renderLunchRatingControls(iso, schoolKey, foodText, compact = false) {
       if (!foodText || foodText === 'Ingen meny') return '';
       const current = lunchRatings[`${iso}_${schoolKey}`] || '';
+      const note = lunchNotes[`${iso}_${schoolKey}`] || '';
       const opts = [
         { id: 'down', icon: '👎', activeCls: 'bg-rose-100 border-rose-300 scale-105' },
         { id: 'neutral', icon: '😐', activeCls: 'bg-amber-100 border-amber-300 scale-105' },
@@ -508,6 +535,9 @@
       ];
 
       const btnSize = compact ? 'w-5 h-5 text-[11px]' : 'w-6 h-6 text-xs';
+      const noteCls = note
+        ? 'bg-sky-100 border-sky-300 opacity-100'
+        : 'border-transparent opacity-35 grayscale hover:opacity-80 hover:grayscale-0';
 
       return `
         <div class="inline-flex items-center gap-0.5 shrink-0">
@@ -518,6 +548,7 @@
               : 'border border-transparent opacity-35 grayscale hover:opacity-80 hover:grayscale-0';
             return `<button type="button" onclick="rateSchoolLunch('${iso}', '${schoolKey}', '${o.id}')" title="Betygsätt lunchen" class="${btnSize} rounded-md flex items-center justify-center transition ${style}">${o.icon}</button>`;
           }).join('')}
+          <button type="button" onclick="editLunchNote('${iso}', '${schoolKey}')" title="Kommentera maten" class="${btnSize} rounded-md border flex items-center justify-center transition ${noteCls}">💬</button>
         </div>
       `;
     }
@@ -682,7 +713,6 @@
       const childWeekPill = document.getElementById('child-week-pill');
       const weekBadge = document.getElementById('week-type-badge');
       const dispWeekNum = getDisplayedWeekNumber();
-      const currWeekNum = getISOWeekNumber(new Date());
 
       if (currentUser) {
         userBtn.innerHTML = `<span>${avatars[currentUser] || '👤'}</span><span>${currentUser}</span>`;
@@ -718,11 +748,16 @@
         weekNav.classList.add('hidden');
         weekBadge.classList.add('hidden');
         childWeekPill.classList.remove('hidden');
+
+        const todayIso = new Date().toISOString().split('T')[0];
+        const isTodayView = weekOffset === 0 && viewMode === 'day' && selectedDateIso === todayIso;
+        const isNextWeekView = weekOffset === 1;
+
         childWeekPill.innerHTML = `
-          <span class="inline-flex items-center gap-1">
-            <button type="button" onclick="if(weekOffset!==0) resetWeek();" class="${weekOffset === 0 ? 'text-indigo-700 font-extrabold' : 'text-slate-400 hover:text-slate-700'}">V.${currWeekNum}</button>
+          <span class="inline-flex items-center gap-1.5">
+            <button type="button" onclick="viewMode='day'; resetWeek();" class="${isTodayView ? 'text-emerald-700 font-extrabold underline decoration-2 underline-offset-2' : 'text-slate-600 hover:text-emerald-700 font-semibold'}">Idag</button>
             <span class="text-slate-300">|</span>
-            <button type="button" onclick="if(weekOffset!==1) changeWeek(1 - weekOffset);" class="${weekOffset === 1 ? 'text-indigo-700 font-extrabold' : 'text-slate-500 hover:text-indigo-600'}">Nästa v.</button>
+            <button type="button" onclick="viewMode='day'; weekOffset=1; weekDays=buildWeekDays(1); weekDays.forEach(d=>{if(weatherCache[d.iso])d.weather=weatherCache[d.iso];}); selectedDateIso=weekDays[0].iso; updateUserUI(); render();" class="${isNextWeekView ? 'text-indigo-700 font-extrabold underline decoration-2 underline-offset-2' : 'text-slate-600 hover:text-indigo-700 font-semibold'}">Nästa v.</button>
           </span>
         `;
 
@@ -1430,6 +1465,8 @@
           .sort((a, b) => (a.start_time || "99:99").localeCompare(b.start_time || "99:99"));
         const lyckebyFood = schoolMenus.lyckeby[d.iso] || 'Ingen meny';
         const hagaFood = schoolMenus.haga[d.iso] || 'Ingen meny';
+        const lyckebyNote = lunchNotes[`${d.iso}_lyckeby`] || '';
+        const hagaNote = lunchNotes[`${d.iso}_haga`] || '';
 
         const cardStyle = d.isPast
           ? 'bg-slate-100/80 border-slate-200/80 opacity-55 grayscale-[45%]'
@@ -1452,15 +1489,21 @@
             ${(showLyckeby || showHaga) ? `
               <div class="text-[11px] text-slate-500 bg-slate-50/90 px-2.5 py-1.5 rounded-lg mb-2 flex flex-col gap-1">
                 ${showLyckeby ? `
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1"><span class="font-semibold text-indigo-600">${avatars.Elsa} Lyckeby:</span> ${lyckebyFood}</div>
-                    ${renderLunchRatingControls(d.iso, 'lyckeby', lyckebyFood, true)}
+                  <div>
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1"><span class="font-semibold text-indigo-600">${avatars.Elsa} Lyckeby:</span> ${lyckebyFood}</div>
+                      ${renderLunchRatingControls(d.iso, 'lyckeby', lyckebyFood, true)}
+                    </div>
+                    ${lyckebyNote ? `<p class="text-[10px] font-semibold text-sky-700 mt-0.5">💬 ${lyckebyNote}</p>` : ''}
                   </div>
                 ` : ''}
                 ${showHaga ? `
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1"><span class="font-semibold text-emerald-600">${avatars.Nils} Haga:</span> ${hagaFood}</div>
-                    ${renderLunchRatingControls(d.iso, 'haga', hagaFood, true)}
+                  <div>
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1"><span class="font-semibold text-emerald-600">${avatars.Nils} Haga:</span> ${hagaFood}</div>
+                      ${renderLunchRatingControls(d.iso, 'haga', hagaFood, true)}
+                    </div>
+                    ${hagaNote ? `<p class="text-[10px] font-semibold text-sky-700 mt-0.5">💬 ${hagaNote}</p>` : ''}
                   </div>
                 ` : ''}
               </div>
@@ -1518,6 +1561,7 @@
     }
 
     function renderChildView() {
+      updateUserUI();
       const events = getExpandedEventsForWeek().filter(isVisibleInChildView);
       const tabs = document.getElementById('day-tabs');
       tabs.innerHTML = weekDays.map(d => {
@@ -1583,6 +1627,8 @@
         const dayEvents = events.filter(e => e.event_date === currentDay.iso).sort((a, b) => (a.start_time || "99:99").localeCompare(b.start_time || "99:99"));
         const lyckebyFood = schoolMenus.lyckeby[currentDay.iso] || 'Ingen meny';
         const hagaFood = schoolMenus.haga[currentDay.iso] || 'Ingen meny';
+        const lyckebyNote = lunchNotes[`${currentDay.iso}_lyckeby`] || '';
+        const hagaNote = lunchNotes[`${currentDay.iso}_haga`] || '';
 
         const schoolFoodHtml = !currentDay.isWeekend ? `
           <section>
@@ -1595,6 +1641,7 @@
                 <div>
                   <span class="text-[11px] font-bold text-indigo-600 block">${avatars.Elsa} Lyckebyskolan</span>
                   <p class="text-xs text-slate-700 mt-1">${lyckebyFood}</p>
+                  ${lyckebyNote ? `<p class="text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded-md px-2 py-1 mt-1.5">💬 ${lyckebyNote}</p>` : ''}
                 </div>
                 <div class="mt-2 pt-1.5 border-t border-slate-100 flex justify-end">
                   ${renderLunchRatingControls(currentDay.iso, 'lyckeby', lyckebyFood, false)}
@@ -1604,6 +1651,7 @@
                 <div>
                   <span class="text-[11px] font-bold text-emerald-600 block">${avatars.Nils} Hagaskolan</span>
                   <p class="text-xs text-slate-700 mt-1">${hagaFood}</p>
+                  ${hagaNote ? `<p class="text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded-md px-2 py-1 mt-1.5">💬 ${hagaNote}</p>` : ''}
                 </div>
                 <div class="mt-2 pt-1.5 border-t border-slate-100 flex justify-end">
                   ${renderLunchRatingControls(currentDay.iso, 'haga', hagaFood, false)}
