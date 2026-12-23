@@ -4,9 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Veckokollen – Tavla</title>
-  <!-- Ingen manifest.json här så att hemskärmsikonen alltid öppnar tavla.html och inte index.html -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- Ingen manifest.json eller apple-mobile-web-app-capable här så hemskärmsikonen öppnas i vanlig Safari-motor där tangentbordet fungerar -->
   <meta name="apple-mobile-web-app-title" content="Veckokollen Tavla">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -72,7 +70,7 @@
   </div>
 
   <!-- Enkel modal för att lägga till på storskärmen -->
-  <div id="quick-modal" onclick="if(event.target === this) closeQuickModal()" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+  <div id="quick-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white text-slate-800 w-full max-w-md rounded-2xl p-5 shadow-2xl">
       <div class="flex justify-between items-center mb-3">
         <h3 class="text-base font-bold" id="modal-title">Lägg till</h3>
@@ -100,7 +98,7 @@
         </div>
         <div>
           <label for="qm-title" class="block text-xs font-semibold text-slate-500 mb-1">Titel</label>
-          <input type="text" id="qm-title" autocomplete="off" autocorrect="off" required placeholder="Vad händer / Middagsrätt / Läxa..." class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white text-slate-900 transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
+          <input type="text" id="qm-title" name="qm-title" autocomplete="off" autocorrect="off" required placeholder="Vad händer / Middagsrätt / Läxa..." class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white text-slate-900 transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300" style="-webkit-user-select: text; user-select: text; touch-action: manipulation;">
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -166,7 +164,7 @@
       }, IDLE_RESET_MS);
     }
 
-    ['touchstart', 'pointerdown', 'keydown', 'scroll'].forEach(evt => {
+    ['click', 'keydown'].forEach(evt => {
       document.addEventListener(evt, resetIdleTimer, { passive: true });
     });
     resetIdleTimer();
@@ -775,11 +773,6 @@
       const modal = document.getElementById('quick-modal');
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
-      // Ge iPadOS Safari lite tid att rendera modalen innan fokus läggs på textfältet
-      setTimeout(() => {
-        const titleInput = document.getElementById('qm-title');
-        if (titleInput) titleInput.focus();
-      }, 150);
     }
 
     function closeQuickModal() {
