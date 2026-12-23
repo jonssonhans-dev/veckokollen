@@ -465,24 +465,24 @@
       panel.className = `rounded-2xl border p-3 shadow-xs transition-colors ${dark ? 'bg-amber-950/35 border-amber-800/70' : 'bg-amber-50/90 border-amber-200'}`;
 
       panel.innerHTML = `
-        <h2 class="text-[11px] font-extrabold uppercase tracking-wider mb-1.5 ${dark ? 'text-amber-300' : 'text-amber-900'}">🎒 Packa inför imorgon</h2>
-        <div class="space-y-1.5">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider mb-2 ${dark ? 'text-amber-300' : 'text-amber-900'}">🎒 Packa inför imorgon</h2>
+        <div class="space-y-2">
           ${matches.map(({ ev, rule }) => {
             const p = getPersonPill(ev.person, dark);
             return `
-              <div class="rounded-xl p-2 border ${dark ? 'bg-slate-900/70 border-amber-900/60' : 'bg-white border-amber-200/80'}">
-                <div class="flex items-center gap-1 mb-1">
-                  <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${p.cls}">${p.txt}</span>
-                  <span class="text-[10px] font-bold truncate ${dark ? 'text-slate-100' : 'text-slate-800'}">${ev.title}</span>
+              <div class="rounded-xl p-2.5 border ${dark ? 'bg-slate-900/70 border-amber-900/60' : 'bg-white border-amber-200/80'}">
+                <div class="flex items-center gap-1.5 mb-2">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.cls}">${p.txt}</span>
+                  <span class="text-xs font-bold truncate ${dark ? 'text-slate-100' : 'text-slate-800'}">${ev.title}</span>
                 </div>
-                <div class="flex flex-wrap gap-1">
+                <div class="flex flex-wrap gap-1.5">
                   ${rule.items.map(item => {
                     const key = `${tomorrowIso}_${ev.id}_${item}`;
                     const checked = Boolean(packedBagState[key]);
                     const btnCls = checked
                       ? (dark ? 'bg-emerald-950 border-emerald-700 text-emerald-300 line-through opacity-75' : 'bg-emerald-100 border-emerald-400 text-emerald-900 line-through opacity-75')
                       : (dark ? 'bg-slate-800 border-slate-700 text-slate-200 hover:border-amber-500' : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-400');
-                    return `<button type="button" onclick="togglePackedItem('${key}')" class="text-[10px] font-semibold px-2 py-0.5 rounded-md border transition ${btnCls}">${checked ? '✅' : '⬜'} ${item}</button>`;
+                    return `<button type="button" onclick="togglePackedItem('${key}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition active:scale-95 ${btnCls}">${checked ? '✅' : '⬜'} ${item}</button>`;
                   }).join('')}
                 </div>
               </div>
@@ -999,23 +999,23 @@
       focusCard.className = `rounded-2xl border p-3 shadow-xs transition-colors ${dark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`;
 
       focusCard.innerHTML = `
-        <div class="flex items-center justify-between mb-1.5">
-          <h2 class="text-[11px] font-extrabold uppercase tracking-wider ${dark ? 'text-emerald-400' : 'text-emerald-800'}">🍽️ Kvällens middag</h2>
-          <button onclick="openQuickModal('${todayIso}', 'dinner')" class="text-[11px] font-bold ${dark ? 'text-emerald-400' : 'text-emerald-700'} hover:underline">+ Ändra</button>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider ${dark ? 'text-emerald-400' : 'text-emerald-800'}">🍽️ Kvällens middag</h2>
+          <button onclick="openQuickModal('${todayIso}', 'dinner')" class="text-xs font-bold px-2.5 py-1 rounded-lg border transition active:scale-95 ${dark ? 'bg-emerald-950/50 border-emerald-800 text-emerald-300' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">+ Ändra</button>
         </div>
         ${todayDinners.length
-          ? todayDinners.map(d => `<p class="text-xs font-bold rounded-xl p-2 border ${dark ? 'text-emerald-100 bg-emerald-950/60 border-emerald-800' : 'text-slate-900 bg-emerald-50 border-emerald-200'}">${d.title.replace(/^Middag:\s*/i, '')}</p>`).join('')
-          : `<p class="text-[11px] ${dark ? 'text-slate-500' : 'text-slate-400'} italic">Ingen middag spikad idag.</p>`}
+          ? todayDinners.map(d => `<p class="text-sm font-bold rounded-xl p-2.5 border ${dark ? 'text-emerald-100 bg-emerald-950/60 border-emerald-800' : 'text-slate-900 bg-emerald-50 border-emerald-200'}">${d.title.replace(/^Middag:\s*/i, '')}</p>`).join('')
+          : `<p class="text-xs ${dark ? 'text-slate-500' : 'text-slate-400'} italic">Ingen middag spikad idag.</p>`}
         ${pendingAll.length > 0 ? `
-          <div class="mt-2 pt-2 border-t ${dark ? 'border-slate-800' : 'border-slate-100'}">
-            <span class="text-[11px] font-bold ${dark ? 'text-amber-400' : 'text-amber-800'} block mb-1">💡 Förslag (${pendingAll.length})</span>
-            <div class="space-y-1">
+          <div class="mt-2.5 pt-2.5 border-t ${dark ? 'border-slate-800' : 'border-slate-100'}">
+            <span class="text-xs font-bold ${dark ? 'text-amber-400' : 'text-amber-800'} block mb-1.5">💡 Förslag (${pendingAll.length})</span>
+            <div class="space-y-1.5">
               ${pendingAll.map(ev => `
-                <div class="rounded-lg p-1.5 text-[10px] flex items-center justify-between gap-1 border ${dark ? 'bg-amber-950/40 border-amber-800/70' : 'bg-amber-50 border-amber-200'}">
+                <div class="rounded-lg p-2 text-xs flex items-center justify-between gap-2 border ${dark ? 'bg-amber-950/40 border-amber-800/70' : 'bg-amber-50 border-amber-200'}">
                   <div class="truncate">
                     <span class="font-bold">${ev.person}:</span> ${ev.title}
                   </div>
-                  ${isAdmin ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold shrink-0">✓</button>` : ''}
+                  ${isAdmin ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 active:scale-95">✓</button>` : ''}
                 </div>
               `).join('')}
             </div>
@@ -1027,7 +1027,7 @@
 
       const streakBadges = ['Elsa', 'Nils']
         .filter(name => (hwStreaks[name]?.count || 0) > 0)
-        .map(name => `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border ${dark ? 'bg-orange-950/70 text-orange-300 border-orange-800' : 'bg-orange-100 text-orange-800 border-orange-200'}">🔥 ${name}: ${hwStreaks[name].count} v</span>`)
+        .map(name => `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${dark ? 'bg-orange-950/70 text-orange-300 border-orange-800' : 'bg-orange-100 text-orange-800 border-orange-200'}">🔥 ${name}: ${hwStreaks[name].count} v</span>`)
         .join('');
 
       const openTasks = homeworks.filter(h => !h.done);
@@ -1035,16 +1035,16 @@
       hwPanel.className = `rounded-2xl border p-3 shadow-xs flex-1 transition-colors ${dark ? 'bg-slate-900/90 border-rose-900/50' : 'bg-rose-50/80 border-rose-200'}`;
 
       hwPanel.innerHTML = `
-        <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-1.5">
-            <h2 class="text-[11px] font-extrabold uppercase tracking-wider ${dark ? 'text-rose-300' : 'text-rose-900'}">📚 Läxor</h2>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${dark ? 'bg-rose-950 text-rose-200 border border-rose-800' : 'bg-rose-200 text-rose-950'}">${openTasks.length} kvar</span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider ${dark ? 'text-rose-300' : 'text-rose-900'}">📚 Läxor</h2>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${dark ? 'bg-rose-950 text-rose-200 border border-rose-800' : 'bg-rose-200 text-rose-950'}">${openTasks.length} kvar</span>
           </div>
-          <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-[10px] font-bold px-1.5 py-0.5 rounded-lg border ${dark ? 'bg-slate-800 border-slate-700 text-rose-300' : 'bg-white border-rose-200 text-rose-700'}">+</button>
+          <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-xs font-bold px-2.5 py-1 rounded-lg border transition active:scale-95 ${dark ? 'bg-slate-800 border-slate-700 text-rose-300' : 'bg-white border-rose-200 text-rose-700'}">+ Läxa</button>
         </div>
-        ${streakBadges ? `<div class="flex flex-wrap gap-1 mb-2">${streakBadges}</div>` : ''}
-        <div class="space-y-1.5">
-          ${homeworks.length === 0 ? `<p class="text-[11px] ${dark ? 'text-slate-500' : 'text-slate-500'} italic">Allt klart!</p>` : ''}
+        ${streakBadges ? `<div class="flex flex-wrap gap-1.5 mb-2.5">${streakBadges}</div>` : ''}
+        <div class="space-y-2">
+          ${homeworks.length === 0 ? `<p class="text-xs ${dark ? 'text-slate-500' : 'text-slate-500'} italic">Allt klart!</p>` : ''}
           ${homeworks.map(hw => {
             const p = getPersonPill(hw.person, dark);
             const target = hw.target_count || 1;
@@ -1054,15 +1054,18 @@
               : (hw.done ? 'bg-white border-slate-200 opacity-60' : 'bg-white border-rose-200 hover:border-rose-400');
 
             return `
-              <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2 rounded-xl border transition ${cardStyle}">
-                <div class="flex items-center justify-between gap-1 mb-0.5">
-                  <span class="text-[10px] font-bold px-1.5 py-0.2 rounded ${p.cls}">${p.txt}</span>
+              <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2.5 rounded-xl border transition active:scale-[0.98] ${cardStyle}">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.cls}">${p.txt}</span>
                   <span class="text-[10px] font-semibold ${dark ? 'text-slate-400' : 'text-slate-500'}">${hw.due_date.slice(5)}</span>
                 </div>
-                <p class="text-[11px] font-bold leading-tight ${dark ? 'text-slate-100' : 'text-slate-800'} ${hw.done ? 'line-through' : ''}">${hw.title}</p>
+                <div class="flex items-start gap-2">
+                  ${target === 1 ? `<span class="text-base leading-none shrink-0 mt-0.5">${hw.done ? '✅' : '⬜'}</span>` : ''}
+                  <p class="text-xs font-bold leading-snug ${dark ? 'text-slate-100' : 'text-slate-800'} ${hw.done ? 'line-through' : ''}">${hw.title}</p>
+                </div>
                 ${target > 1 ? `
-                  <div class="flex gap-1 mt-1">
-                    ${Array.from({ length: target }).map((_, i) => `<span class="w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center ${i < completed ? 'bg-emerald-600 text-white' : (dark ? 'bg-slate-700 text-slate-400' : 'bg-slate-100 text-slate-400')}">${i < completed ? '✓' : i + 1}</span>`).join('')}
+                  <div class="flex gap-1.5 mt-2">
+                    ${Array.from({ length: target }).map((_, i) => `<span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center ${i < completed ? 'bg-emerald-600 text-white' : (dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-500 border border-slate-300')}">${i < completed ? '✓' : i + 1}</span>`).join('')}
                   </div>
                 ` : ''}
               </div>
