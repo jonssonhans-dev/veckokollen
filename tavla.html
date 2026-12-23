@@ -479,8 +479,10 @@
         const dayEvents = events
           .filter(e => e.event_date === d.iso)
           .sort((a, b) => (a.start_time || '99:99').localeCompare(b.start_time || '99:99'));
-        const lunchText = schoolMenus.lyckeby[d.iso] || '';
-        const rating = lunchRatings[`${d.iso}_lyckeby`] || '';
+        const lyckebyText = schoolMenus.lyckeby[d.iso] || '';
+        const hagaText = schoolMenus.haga[d.iso] || '';
+        const lyckebyRating = lunchRatings[`${d.iso}_lyckeby`] || '';
+        const hagaRating = lunchRatings[`${d.iso}_haga`] || '';
 
         let cardCls;
         if (dark) {
@@ -508,19 +510,41 @@
                 </div>
               </div>
 
-              <!-- Skolmat + kompakt betyg -->
-              ${(!d.isWeekend && lunchText) ? `
-                <div class="rounded-lg p-1.5 mb-1.5 ${lunchTextSize} border ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
-                  <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug line-clamp-2" title="${lunchText}">🍽️ ${lunchText}</p>
-                  <div class="flex justify-end gap-0.5 mt-1">
-                    ${['down', 'neutral', 'up'].map(v => {
-                      const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
-                      const act = rating === v
-                        ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
-                        : 'opacity-35 grayscale hover:opacity-80';
-                      return `<button onclick="rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-5 h-5 text-[10px] rounded border border-transparent ${act}">${ico}</button>`;
-                    }).join('')}
-                  </div>
+              <!-- Skolmat (båda skolorna) + kompakta betyg -->
+              ${(!d.isWeekend && (lyckebyText || hagaText)) ? `
+                <div class="rounded-lg p-1.5 mb-1.5 ${lunchTextSize} border space-y-1.5 ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
+                  ${lyckebyText ? `
+                    <div>
+                      <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug line-clamp-2" title="Lyckebyskolan: ${lyckebyText}">
+                        <span class="font-bold ${dark ? 'text-indigo-300' : 'text-indigo-700'}">${avatars.Elsa || '🦊'} Lyckeby:</span> ${lyckebyText}
+                      </p>
+                      <div class="flex justify-end gap-0.5 mt-0.5">
+                        ${['down', 'neutral', 'up'].map(v => {
+                          const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
+                          const act = lyckebyRating === v
+                            ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
+                            : 'opacity-35 grayscale hover:opacity-80';
+                          return `<button onclick="rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-4 h-4 text-[9px] rounded border border-transparent ${act}">${ico}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                  ${hagaText ? `
+                    <div class="${lyckebyText ? `pt-1 border-t ${dark ? 'border-slate-700/60' : 'border-slate-200/60'}` : ''}">
+                      <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug line-clamp-2" title="Hagaskolan: ${hagaText}">
+                        <span class="font-bold ${dark ? 'text-emerald-300' : 'text-emerald-700'}">${avatars.Nils || '🚀'} Haga:</span> ${hagaText}
+                      </p>
+                      <div class="flex justify-end gap-0.5 mt-0.5">
+                        ${['down', 'neutral', 'up'].map(v => {
+                          const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
+                          const act = hagaRating === v
+                            ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
+                            : 'opacity-35 grayscale hover:opacity-80';
+                          return `<button onclick="rateLunch('${d.iso}', 'haga', '${v}')" class="w-4 h-4 text-[9px] rounded border border-transparent ${act}">${ico}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
                 </div>
               ` : ''}
 
