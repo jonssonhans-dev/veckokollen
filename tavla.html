@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Veckokollen – Tavla</title>
-  <!-- Ingen manifest.json eller apple-mobile-web-app-capable här så hemskärmsikonen öppnas i vanlig Safari-motor där tangentbordet fungerar -->
+  <!-- Ingen manifest.json här så att hemskärmsikonen alltid öppnar tavla.html och inte index.html -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Veckokollen Tavla">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1133,32 +1135,4 @@
                 </div>
                 ${target > 1 ? `
                   <div class="flex gap-1.5 mt-2">
-                    ${Array.from({ length: target }).map((_, i) => `<span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center ${i < completed ? 'bg-emerald-600 text-white' : (dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-500 border border-slate-300')}">${i < completed ? '✓' : i + 1}</span>`).join('')}
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-
-      const boardEl = document.getElementById('two-week-board');
-      if (showWeeks === 1) {
-        boardEl.innerHTML = renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vald vecka', dark, true, true);
-      } else {
-        boardEl.innerHTML =
-          renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vecka 1', dark, true, false) +
-          renderWeekRow(weekOffset + 1, weekOffset === 0 ? 'Nästa vecka' : 'Vecka 2', dark, false, false);
-      }
-    }
-
-    renderBoard();
-    loadAllData();
-    fetchSchoolLunch();
-    fetchHaningeWeather();
-    setInterval(loadAllData, 120000);
-    setInterval(fetchSchoolLunch, 1800000);
-    setInterval(fetchHaningeWeather, 1800000);
-  </script>
-</body>
-</html>
+                    ${Array.from({ length: target }).map((_, i) => `<span class="w-6 h-6 rounded-full text-xs font-bold
