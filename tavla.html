@@ -8,14 +8,32 @@
   <meta name="apple-mobile-web-app-title" content="Veckokollen Tavla">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .board-light-bg {
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(199, 210, 254, 0.55), transparent 60%),
+        radial-gradient(900px 500px at 95% 0%, rgba(186, 230, 253, 0.55), transparent 55%),
+        radial-gradient(800px 600px at 50% 100%, rgba(254, 243, 199, 0.35), transparent 60%),
+        #f1f5f9;
+    }
+    .board-dark-bg {
+      background:
+        radial-gradient(1000px 500px at 10% -10%, rgba(67, 56, 202, 0.28), transparent 60%),
+        radial-gradient(900px 500px at 95% 0%, rgba(14, 116, 144, 0.22), transparent 55%),
+        #020617;
+    }
+  </style>
 </head>
-<body id="board-body" class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-500">
+<body id="board-body" class="board-light-bg text-slate-800 font-sans min-h-screen flex flex-col transition-all duration-500">
 
   <!-- Topprad låst till EN rad (flex-nowrap) med extra marginal i överkant (pt-7) för iPadOS Split View-prickar -->
-  <header id="board-header" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-3 pt-7 pb-2 shadow-md flex items-center justify-between gap-2 flex-nowrap overflow-x-auto">
-    <div class="flex items-center gap-2 shrink-0">
-      <h1 class="text-lg font-extrabold tracking-tight">Veckokollen</h1>
-      <div id="weather-pill" class="flex items-center gap-1 bg-white/15 border border-white/20 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap">
+  <header id="board-header" class="bg-gradient-to-r from-slate-900/95 via-indigo-950/95 to-slate-900/95 backdrop-blur-md text-white px-4 pt-7 pb-2.5 shadow-lg border-b border-white/10 flex items-center justify-between gap-2 flex-nowrap overflow-x-auto">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+        <h1 class="text-lg font-extrabold tracking-tight">Veckokollen</h1>
+      </div>
+      <div id="weather-pill" class="flex items-center gap-1.5 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap backdrop-blur-xs">
         <span>⏳</span><span>Väder...</span>
       </div>
     </div>
@@ -46,35 +64,35 @@
         2v
       </button>
 
-      <a href="/" class="text-xs font-semibold px-2.5 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 transition shrink-0 whitespace-nowrap">📱 Mobil</a>
+      <a href="/" class="text-xs font-semibold px-2.5 py-1.5 rounded-full bg-indigo-500 hover:bg-indigo-400 shadow-sm transition shrink-0 whitespace-nowrap">📱 Mobil</a>
     </div>
   </header>
 
   <!-- Huvudyta: Sidopanel + Kalenderschema -->
-  <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2 p-2 max-w-[1800px] w-full mx-auto">
+  <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-3 p-3 max-w-[1800px] w-full mx-auto">
 
     <!-- Vänster sidopanel -->
-    <aside class="md:col-span-2 flex flex-col gap-2">
-      <section id="today-focus-card" class="rounded-2xl border p-3 shadow-xs transition-colors"></section>
-      <section id="pack-bag-panel" class="hidden rounded-2xl border p-3 shadow-xs transition-colors"></section>
-      <section id="homework-panel" class="rounded-2xl border p-3 shadow-xs flex-1 transition-colors"></section>
+    <aside class="md:col-span-2 flex flex-col gap-3">
+      <section id="today-focus-card" class="rounded-3xl border p-3.5 shadow-sm transition-all"></section>
+      <section id="pack-bag-panel" class="hidden rounded-3xl border p-3.5 shadow-sm transition-all"></section>
+      <section id="homework-panel" class="rounded-3xl border p-3.5 shadow-sm flex-1 transition-all"></section>
     </aside>
 
     <!-- Höger veckoöversikt -->
-    <main class="md:col-span-10 flex flex-col gap-2.5" id="two-week-board"></main>
+    <main class="md:col-span-10 flex flex-col gap-3" id="two-week-board"></main>
   </div>
 
   <!-- Outlook-liknande detaljvy för vald dag -->
-  <div id="day-detail-modal" onclick="if(event.target === this) closeDayDetail()" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4">
-    <div id="day-detail-card" class="w-full max-w-lg rounded-2xl p-5 shadow-2xl border max-h-[88vh] overflow-y-auto"></div>
+  <div id="day-detail-modal" onclick="if(event.target === this) closeDayDetail()" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-4">
+    <div id="day-detail-card" class="w-full max-w-lg rounded-3xl p-5 shadow-2xl border max-h-[88vh] overflow-y-auto"></div>
   </div>
 
   <!-- Enkel modal för att lägga till på storskärmen -->
-  <div id="quick-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white text-slate-800 w-full max-w-md rounded-2xl p-5 shadow-2xl">
+  <div id="quick-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white text-slate-800 w-full max-w-md rounded-3xl p-5 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center mb-3">
         <h3 class="text-base font-bold" id="modal-title">Lägg till</h3>
-        <button type="button" onclick="closeQuickModal()" class="text-slate-400 font-bold text-lg px-2">✕</button>
+        <button type="button" onclick="closeQuickModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
       </div>
       <form id="quick-form" class="space-y-3">
         <div class="grid grid-cols-2 gap-2">
@@ -132,15 +150,14 @@
     let moods = { Elsa: '', Nils: '', Pappa: '' };
     let countdownConfig = { title: 'Jullov 🎄', date: '2026-12-22' };
     let lunchRatings = {};
-    let lunchNotes = {};     // Synkas via Supabase (_lunch_note_YYYY-MM-DD_skola)
-    let packedBagState = {}; // Synkas via Supabase (_packed_bag)
-    let hwStreaks = {};      // Synkas via Supabase (_hw_streak)
+    let lunchNotes = {};
+    let packedBagState = {};
+    let hwStreaks = {};
     let rawEvents = [];
     let homeworks = [];
     let schoolMenus = { lyckeby: {}, haga: {} };
     let weatherCache = {};
 
-    // Auto-återställning efter 5 minuters inaktivitet
     const IDLE_RESET_MS = 5 * 60 * 1000;
     let idleTimer = null;
 
@@ -148,18 +165,10 @@
       if (idleTimer) clearTimeout(idleTimer);
       idleTimer = setTimeout(() => {
         let changed = false;
-        if (weekOffset !== 0) {
-          weekOffset = 0;
-          changed = true;
-        }
-        if (activeDetailIso) {
-          closeDayDetail();
-          changed = true;
-        }
+        if (weekOffset !== 0) { weekOffset = 0; changed = true; }
+        if (activeDetailIso) { closeDayDetail(); changed = true; }
         const quickModal = document.getElementById('quick-modal');
-        if (quickModal && !quickModal.classList.contains('hidden')) {
-          closeQuickModal();
-        }
+        if (quickModal && !quickModal.classList.contains('hidden')) closeQuickModal();
         if (changed) renderBoard();
       }, IDLE_RESET_MS);
     }
@@ -187,20 +196,9 @@
       renderBoard();
     }
 
-    function changeStartWeek(delta) {
-      weekOffset += delta;
-      renderBoard();
-    }
-
-    function resetStartWeek() {
-      weekOffset = 0;
-      renderBoard();
-    }
-
-    function goToNextWeek() {
-      weekOffset = 1;
-      renderBoard();
-    }
+    function changeStartWeek(delta) { weekOffset += delta; renderBoard(); }
+    function resetStartWeek() { weekOffset = 0; renderBoard(); }
+    function goToNextWeek() { weekOffset = 1; renderBoard(); }
 
     function getLocalIsoDate(date = new Date()) {
       const y = date.getFullYear();
@@ -212,7 +210,6 @@
     let lastNightState = isNightMode();
     let lastKnownDateIso = getLocalIsoDate();
 
-    // Körs i bakgrunden för midnattsbyte och automatiskt nattläge
     function checkDateAndNightMode() {
       const now = new Date();
       const currentDateIso = getLocalIsoDate(now);
@@ -225,7 +222,6 @@
         fetchSchoolLunch();
         fetchHaningeWeather();
       }
-
       const currentNight = isNightMode();
       if (currentNight !== lastNightState) {
         lastNightState = currentNight;
@@ -277,6 +273,8 @@
           ...n,
           iso,
           weekday: d.getDay(),
+          dayNum: d.getDate(),
+          monthShort: months[d.getMonth()],
           dateLabel: `${d.getDate()} ${months[d.getMonth()]}`,
           isWeekend: i >= 5,
           isToday: iso === todayIso,
@@ -402,10 +400,7 @@
 
       renderBoard();
       if (activeDetailIso) renderDayDetail(activeDetailIso);
-      await db.from('profiles').upsert({
-        person: `_lunch_note_${key}`,
-        avatar: cleaned || '-'
-      });
+      await db.from('profiles').upsert({ person: `_lunch_note_${key}`, avatar: cleaned || '-' });
     }
 
     async function updateHomeworkStreak(person) {
@@ -421,10 +416,7 @@
       hwStreaks[person] = { count: nextCount, lastWeek: currentKey };
 
       renderBoard();
-      await db.from('profiles').upsert({
-        person: '_hw_streak',
-        avatar: JSON.stringify(hwStreaks)
-      });
+      await db.from('profiles').upsert({ person: '_hw_streak', avatar: JSON.stringify(hwStreaks) });
     }
 
     async function togglePackedItem(key) {
@@ -439,10 +431,7 @@
       });
 
       renderBoard();
-      await db.from('profiles').upsert({
-        person: '_packed_bag',
-        avatar: JSON.stringify(packedBagState)
-      });
+      await db.from('profiles').upsert({ person: '_packed_bag', avatar: JSON.stringify(packedBagState) });
     }
 
     function renderPackBagPanel(dark) {
@@ -471,9 +460,7 @@
       relevantEvents.forEach(ev => {
         const lower = (ev.title || '').toLowerCase();
         rules.forEach(rule => {
-          if (rule.keywords.some(kw => lower.includes(kw))) {
-            matches.push({ ev, rule });
-          }
+          if (rule.keywords.some(kw => lower.includes(kw))) matches.push({ ev, rule });
         });
       });
 
@@ -484,7 +471,7 @@
       }
 
       panel.classList.remove('hidden');
-      panel.className = `rounded-2xl border p-3 shadow-xs transition-colors ${dark ? 'bg-amber-950/35 border-amber-800/70' : 'bg-amber-50/90 border-amber-200'}`;
+      panel.className = `rounded-3xl border p-3.5 shadow-sm backdrop-blur-md transition-colors ${dark ? 'bg-amber-950/40 border-amber-800/70' : 'bg-amber-50/85 border-amber-200/90'}`;
 
       panel.innerHTML = `
         <h2 class="text-xs font-extrabold uppercase tracking-wider mb-2 ${dark ? 'text-amber-300' : 'text-amber-900'}">🎒 Packa inför imorgon</h2>
@@ -492,9 +479,9 @@
           ${matches.map(({ ev, rule }) => {
             const p = getPersonPill(ev.person, dark);
             return `
-              <div class="rounded-xl p-2.5 border ${dark ? 'bg-slate-900/70 border-amber-900/60' : 'bg-white border-amber-200/80'}">
+              <div class="rounded-2xl p-2.5 border ${dark ? 'bg-slate-900/75 border-amber-900/60' : 'bg-white/90 border-amber-200/80'}">
                 <div class="flex items-center gap-1.5 mb-2">
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.cls}">${p.txt}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${p.cls}">${p.txt}</span>
                   <span class="text-xs font-bold truncate ${dark ? 'text-slate-100' : 'text-slate-800'}">${ev.title}</span>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
@@ -504,7 +491,7 @@
                     const btnCls = checked
                       ? (dark ? 'bg-emerald-950 border-emerald-700 text-emerald-300 line-through opacity-75' : 'bg-emerald-100 border-emerald-400 text-emerald-900 line-through opacity-75')
                       : (dark ? 'bg-slate-800 border-slate-700 text-slate-200 hover:border-amber-500' : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-400');
-                    return `<button type="button" onclick="togglePackedItem('${key}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition active:scale-95 ${btnCls}">${checked ? '✅' : '⬜'} ${item}</button>`;
+                    return `<button type="button" onclick="togglePackedItem('${key}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl border transition active:scale-95 ${btnCls}">${checked ? '✅' : '⬜'} ${item}</button>`;
                   }).join('')}
                 </div>
               </div>
@@ -579,11 +566,8 @@
 
       if (!wasDone && hw.done) {
         const personOpenLeft = homeworks.filter(h => h.person === hw.person && !h.done).length;
-        if (personOpenLeft === 0) {
-          await updateHomeworkStreak(hw.person);
-        }
+        if (personOpenLeft === 0) await updateHomeworkStreak(hw.person);
       }
-
       await db.from('homeworks').update({ completed_count: nextCount, done: hw.done }).eq('id', id);
     }
 
@@ -632,7 +616,7 @@
     function renderDayDetail(iso) {
       const dark = isNightMode();
       const card = document.getElementById('day-detail-card');
-      card.className = `w-full max-w-lg rounded-2xl p-5 shadow-2xl border max-h-[88vh] overflow-y-auto ${dark ? 'bg-slate-900 text-slate-100 border-slate-700' : 'bg-white text-slate-800 border-slate-200'}`;
+      card.className = `w-full max-w-lg rounded-3xl p-5 shadow-2xl border max-h-[88vh] overflow-y-auto ${dark ? 'bg-slate-900 text-slate-100 border-slate-700' : 'bg-white text-slate-800 border-slate-200'}`;
 
       const dateObj = new Date(iso + 'T12:00:00');
       const fullDateTitle = dateObj.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -658,7 +642,7 @@
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2 pb-3 border-b ${dark ? 'border-slate-800' : 'border-slate-200'}">
           <div>
-            <h2 class="text-lg font-extrabold capitalize">${fullDateTitle}</h2>
+            <h2 class="text-xl font-extrabold capitalize">${fullDateTitle}</h2>
             ${w ? `<p class="text-xs font-semibold ${dark ? 'text-sky-400' : 'text-sky-700'} mt-0.5">${w.icon} ${w.text} • ${w.range}</p>` : ''}
           </div>
           <button onclick="closeDayDetail()" class="w-9 h-9 rounded-full font-bold text-lg flex items-center justify-center ${dark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}">✕</button>
@@ -669,7 +653,7 @@
             <h3 class="text-[11px] font-extrabold uppercase tracking-wider mb-2 ${dark ? 'text-slate-400' : 'text-slate-500'}">🍽️ Skolmat</h3>
             <div class="space-y-2">
               ${lyckebyText ? `
-                <div class="p-3 rounded-xl border ${dark ? 'bg-slate-800/70 border-slate-700' : 'bg-indigo-50/50 border-indigo-100'}">
+                <div class="p-3 rounded-2xl border ${dark ? 'bg-slate-800/70 border-slate-700' : 'bg-indigo-50/50 border-indigo-100'}">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold ${dark ? 'text-indigo-300' : 'text-indigo-700'}">${avatars.Elsa || '🦊'} Lyckebyskolan</span>
                     <div class="flex items-center gap-1.5">
@@ -686,7 +670,7 @@
                 </div>
               ` : ''}
               ${hagaText ? `
-                <div class="p-3 rounded-xl border ${dark ? 'bg-slate-800/70 border-slate-700' : 'bg-emerald-50/50 border-emerald-100'}">
+                <div class="p-3 rounded-2xl border ${dark ? 'bg-slate-800/70 border-slate-700' : 'bg-emerald-50/50 border-emerald-100'}">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold ${dark ? 'text-emerald-300' : 'text-emerald-700'}">${avatars.Nils || '🚀'} Hagaskolan</span>
                     <div class="flex items-center gap-1.5">
@@ -716,14 +700,12 @@
               ${events.map(ev => {
                 const p = getPersonPill(ev.person, dark);
                 const isPending = ev.status === 'pending';
-                const evBg = dark
-                  ? (isPending ? 'bg-amber-950/50 border-amber-700 border-dashed' : (ev.is_dinner ? 'bg-emerald-950/45 border-emerald-800' : 'bg-slate-800 border-slate-700'))
-                  : (isPending ? 'bg-amber-50 border-amber-300 border-dashed' : (ev.is_dinner ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'));
+                const accent = getEventAccent(ev, dark);
                 return `
-                  <div class="p-3 rounded-xl border flex items-center justify-between gap-2 ${evBg}">
+                  <div class="p-3 rounded-2xl border border-l-4 flex items-center justify-between gap-2 ${accent}">
                     <div>
                       <div class="flex items-center gap-1.5 mb-0.5">
-                        <span class="text-[11px] font-bold px-2 py-0.5 rounded ${p.cls}">${p.txt}</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${p.cls}">${p.txt}</span>
                         ${ev.start_time ? `<span class="text-xs font-bold ${dark ? 'text-slate-300' : 'text-slate-600'}">🕒 ${ev.start_time}</span>` : ''}
                         ${isPending ? `<span class="text-[10px] font-bold text-amber-500 uppercase">Förslag</span>` : ''}
                       </div>
@@ -747,11 +729,11 @@
               ${dayHomeworks.map(hw => {
                 const p = getPersonPill(hw.person, dark);
                 return `
-                  <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2.5 rounded-xl border flex items-center justify-between gap-2 ${dark ? 'bg-slate-800 border-rose-900/60' : 'bg-rose-50/70 border-rose-200'}">
+                  <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2.5 rounded-2xl border flex items-center justify-between gap-2 ${dark ? 'bg-slate-800 border-rose-900/60' : 'bg-rose-50/70 border-rose-200'}">
                     <div class="flex items-center gap-2">
                       <span class="text-base">${hw.done ? '✅' : '⬜'}</span>
                       <div>
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.cls}">${p.txt}</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${p.cls}">${p.txt}</span>
                         <p class="text-sm font-bold mt-0.5 ${hw.done ? 'line-through opacity-60' : ''}">${hw.title}</p>
                       </div>
                     </div>
@@ -830,6 +812,37 @@
       return { txt: `${emo} Alla`, cls: 'bg-purple-100 text-purple-800' };
     }
 
+    function getEventAccent(ev, dark) {
+      if (ev.status === 'pending') {
+        return dark
+          ? 'bg-amber-950/50 border-amber-700/70 border-l-amber-400 border-dashed'
+          : 'bg-amber-50 border-amber-300 border-l-amber-500 border-dashed';
+      }
+      if (ev.is_dinner) {
+        return dark
+          ? 'bg-emerald-950/45 border-emerald-800/70 border-l-emerald-400'
+          : 'bg-emerald-50/90 border-emerald-200/80 border-l-emerald-500';
+      }
+      if (ev.person === 'Elsa') {
+        return dark
+          ? 'bg-indigo-950/40 border-slate-700/80 border-l-indigo-400'
+          : 'bg-indigo-50/50 border-slate-200/80 border-l-indigo-500';
+      }
+      if (ev.person === 'Nils') {
+        return dark
+          ? 'bg-teal-950/40 border-slate-700/80 border-l-teal-400'
+          : 'bg-teal-50/50 border-slate-200/80 border-l-teal-500';
+      }
+      if (ev.person === 'Alla') {
+        return dark
+          ? 'bg-purple-950/40 border-slate-700/80 border-l-purple-400'
+          : 'bg-purple-50/50 border-slate-200/80 border-l-purple-500';
+      }
+      return dark
+        ? 'bg-slate-800/90 border-slate-700/80 border-l-slate-400'
+        : 'bg-slate-50 border-slate-200/90 border-l-slate-400';
+    }
+
     function renderWeekRow(offset, labelPrefix, dark, isCurrentRow = false, isSingleWeekMode = false) {
       const days = buildWeekDays(offset);
       const weekNum = getISOWeekNumber(new Date(days[0].iso + 'T12:00:00'));
@@ -840,11 +853,11 @@
       });
 
       const weekBadge = kidsHere
-        ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800' : 'bg-emerald-100 text-emerald-900 border-emerald-300'}">🏠 Barnvecka</span>`
-        : `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-amber-950/80 text-amber-300 border-amber-800' : 'bg-amber-100 text-amber-900 border-amber-300'}">☕ Egen vecka</span>`;
+        ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800' : 'bg-emerald-100/90 text-emerald-900 border-emerald-300'}">🏠 Barnvecka</span>`
+        : `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-amber-950/80 text-amber-300 border-amber-800' : 'bg-amber-100/90 text-amber-900 border-amber-300'}">☕ Egen vecka</span>`;
 
-      const minH = isSingleWeekMode ? 'min-h-[420px]' : (isCurrentRow ? 'min-h-[210px]' : 'min-h-[145px]');
-      const dayTitleSize = isSingleWeekMode ? 'text-sm' : (isCurrentRow ? 'text-xs' : 'text-[11px]');
+      const minH = isSingleWeekMode ? 'min-h-[450px]' : (isCurrentRow ? 'min-h-[230px]' : 'min-h-[160px]');
+      const numSize = isSingleWeekMode ? 'text-2xl' : (isCurrentRow ? 'text-xl' : 'text-lg');
       const lunchTextSize = isSingleWeekMode ? 'text-xs' : (isCurrentRow ? 'text-[11px]' : 'text-[10px]');
       const evTitleSize = isSingleWeekMode ? 'text-xs' : (isCurrentRow ? 'text-xs' : 'text-[10px]');
       const badgeSize = isSingleWeekMode ? 'text-[11px]' : (isCurrentRow ? 'text-[10px]' : 'text-[9px]');
@@ -865,30 +878,33 @@
         let cardCls;
         if (dark) {
           cardCls = d.isToday
-            ? 'bg-slate-900 border-indigo-500 ring-2 ring-indigo-500/30 shadow-md'
-            : (d.isPast ? 'bg-slate-900/40 border-slate-800/70 opacity-50' : (d.isWeekend ? 'bg-indigo-950/25 border-indigo-900/50' : 'bg-slate-900/85 border-slate-800'));
+            ? 'bg-slate-900/95 border-indigo-400 ring-2 ring-indigo-500/40 shadow-lg shadow-indigo-950/40'
+            : (d.isPast ? 'bg-slate-900/35 border-slate-800/60 opacity-45' : (d.isWeekend ? 'bg-indigo-950/35 border-indigo-900/50' : 'bg-slate-900/75 border-slate-800'));
         } else {
           cardCls = d.isToday
-            ? 'bg-white border-indigo-500 ring-2 ring-indigo-200 shadow-sm'
-            : (d.isPast ? 'bg-slate-100/70 border-slate-200 opacity-60' : (d.isWeekend ? 'bg-indigo-50/40 border-indigo-200' : 'bg-white border-slate-200'));
+            ? 'bg-white border-indigo-500 ring-2 ring-indigo-300/70 shadow-md shadow-indigo-100'
+            : (d.isPast ? 'bg-white/45 border-slate-200/70 opacity-55' : (d.isWeekend ? 'bg-gradient-to-b from-amber-50/60 to-indigo-50/40 border-indigo-200/80 shadow-2xs' : 'bg-white/90 border-slate-200/80 shadow-2xs'));
         }
 
         return `
-          <div onclick="openDayDetail('${d.iso}')" class="cursor-pointer rounded-xl border p-2 flex flex-col justify-between ${minH} transition hover:ring-2 hover:ring-indigo-400/50 ${cardCls}">
+          <div onclick="openDayDetail('${d.iso}')" class="cursor-pointer rounded-2xl border p-2.5 flex flex-col justify-between ${minH} backdrop-blur-xs transition-all hover:shadow-md hover:ring-2 hover:ring-indigo-400/50 ${cardCls}">
             <div>
-              <div class="flex items-start justify-between border-b ${dark ? 'border-slate-800' : 'border-slate-100'} pb-1.5 mb-1.5">
-                <div class="min-w-0">
-                  <span class="${dayTitleSize} font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'} block truncate">${d.short} ${d.dateLabel}</span>
-                  ${w ? `<span class="text-[11px] ${dark ? 'text-sky-400' : 'text-sky-700'} font-semibold">${w.icon} ${w.range}</span>` : ''}
+              <div class="flex items-start justify-between border-b ${dark ? 'border-slate-800' : 'border-slate-100'} pb-1.5 mb-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="${numSize} font-black leading-none tracking-tight ${d.isToday ? 'text-indigo-500' : (dark ? 'text-slate-100' : 'text-slate-900')}">${d.dayNum}</span>
+                  <div class="min-w-0 leading-tight">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider block ${d.isToday ? 'text-indigo-500' : (dark ? 'text-slate-400' : 'text-slate-500')}">${d.short} ${d.monthShort}</span>
+                    ${w ? `<span class="text-[10px] font-semibold ${dark ? 'text-sky-400' : 'text-sky-700'} block truncate">${w.icon} ${w.range}</span>` : ''}
+                  </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  ${d.isToday ? `<span class="text-[9px] font-bold bg-indigo-600 text-white px-1.5 py-0.5 rounded">IDAG</span>` : ''}
+                  ${d.isToday ? `<span class="text-[9px] font-extrabold bg-indigo-600 text-white px-1.5 py-0.5 rounded-md shadow-2xs">IDAG</span>` : ''}
                   <button onclick="event.stopPropagation(); openQuickModal('${d.iso}')" title="Lägg till" class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center active:scale-95 ${dark ? 'bg-slate-800 hover:bg-indigo-900 text-slate-200' : 'bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700'}">+</button>
                 </div>
               </div>
 
               ${(!d.isWeekend && (lyckebyText || hagaText)) ? `
-                <div class="rounded-lg p-1.5 mb-1.5 ${lunchTextSize} border space-y-2 ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
+                <div class="rounded-xl p-1.5 mb-2 ${lunchTextSize} border space-y-2 ${dark ? 'bg-slate-800/60 border-slate-700/70' : 'bg-slate-50/90 border-slate-200/70'}">
                   ${lyckebyText ? `
                     <div>
                       <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug ${isSingleWeekMode ? 'line-clamp-3' : 'line-clamp-2'}" title="Lyckebyskolan: ${lyckebyText}">
@@ -898,9 +914,7 @@
                       <div class="flex justify-end items-center gap-1 mt-1">
                         ${['down', 'neutral', 'up'].map(v => {
                           const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
-                          const act = lyckebyRating === v
-                            ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
-                            : 'opacity-40 grayscale hover:opacity-90';
+                          const act = lyckebyRating === v ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100') : 'opacity-40 grayscale hover:opacity-90';
                           return `<button onclick="event.stopPropagation(); rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-6 h-6 text-xs rounded-md border border-transparent flex items-center justify-center active:scale-95 ${act}">${ico}</button>`;
                         }).join('')}
                         <button onclick="event.stopPropagation(); editLunchNote('${d.iso}', 'lyckeby')" title="Kommentera maten" class="w-6 h-6 text-xs rounded-md border flex items-center justify-center active:scale-95 ${lyckebyNote ? (dark ? 'bg-sky-900/70 border-sky-600 opacity-100' : 'bg-sky-100 border-sky-300 opacity-100') : (dark ? 'border-slate-700 opacity-45 hover:opacity-90' : 'border-slate-200 opacity-45 hover:opacity-90')}">💬</button>
@@ -916,9 +930,7 @@
                       <div class="flex justify-end items-center gap-1 mt-1">
                         ${['down', 'neutral', 'up'].map(v => {
                           const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
-                          const act = hagaRating === v
-                            ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
-                            : 'opacity-40 grayscale hover:opacity-90';
+                          const act = hagaRating === v ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100') : 'opacity-40 grayscale hover:opacity-90';
                           return `<button onclick="event.stopPropagation(); rateLunch('${d.iso}', 'haga', '${v}')" class="w-6 h-6 text-xs rounded-md border border-transparent flex items-center justify-center active:scale-95 ${act}">${ico}</button>`;
                         }).join('')}
                         <button onclick="event.stopPropagation(); editLunchNote('${d.iso}', 'haga')" title="Kommentera maten" class="w-6 h-6 text-xs rounded-md border flex items-center justify-center active:scale-95 ${hagaNote ? (dark ? 'bg-sky-900/70 border-sky-600 opacity-100' : 'bg-sky-100 border-sky-300 opacity-100') : (dark ? 'border-slate-700 opacity-45 hover:opacity-90' : 'border-slate-200 opacity-45 hover:opacity-90')}">💬</button>
@@ -929,21 +941,14 @@
               ` : ''}
 
               <div class="space-y-1.5">
-                ${dayEvents.map(ev => {
+                ${dayEvents.length === 0 ? `
+                  <p class="text-[10px] italic text-center pt-2 ${dark ? 'text-slate-600' : 'text-slate-300'}">${d.isWeekend ? '☀️ Ledig helg' : '—'}</p>
+                ` : dayEvents.map(ev => {
                   const p = getPersonPill(ev.person, dark);
                   const isPending = ev.status === 'pending';
-                  let evBg;
-                  if (dark) {
-                    evBg = isPending
-                      ? 'bg-amber-950/50 border-amber-700/70 border-dashed'
-                      : (ev.is_dinner ? 'bg-emerald-950/45 border-emerald-800/70' : 'bg-slate-800/90 border-slate-700/80');
-                  } else {
-                    evBg = isPending
-                      ? 'bg-amber-50 border-amber-300 border-dashed'
-                      : (ev.is_dinner ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200');
-                  }
+                  const accent = getEventAccent(ev, dark);
                   return `
-                    <div class="p-1.5 rounded-md border ${evTitleSize} ${evBg}">
+                    <div class="p-1.5 rounded-lg border border-l-[3px] ${evTitleSize} ${accent}">
                       <div class="flex items-center justify-between gap-0.5">
                         <span class="font-bold px-1 rounded ${badgeSize} truncate ${p.cls}">${p.txt}</span>
                         <div class="flex items-center gap-0.5 shrink-0">
@@ -963,14 +968,14 @@
       }).join('');
 
       return `
-        <section class="rounded-2xl border p-2.5 shadow-2xs transition-colors ${dark ? 'bg-slate-900/50 border-slate-800' : 'bg-white/70 border-slate-200'}">
-          <div class="flex items-center justify-between mb-1.5 px-1">
-            <div class="flex items-center gap-2">
-              <h2 class="${weekHeadingSize} font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'}">${labelPrefix} • Vecka ${weekNum}</h2>
+        <section class="rounded-3xl border p-3 shadow-sm backdrop-blur-md transition-colors ${dark ? 'bg-slate-900/45 border-slate-800/80' : 'bg-white/60 border-white/80'}">
+          <div class="flex items-center justify-between mb-2 px-1.5">
+            <div class="flex items-center gap-2.5">
+              <h2 class="${weekHeadingSize} font-extrabold tracking-tight ${dark ? 'text-slate-100' : 'text-slate-900'}">${labelPrefix} • Vecka ${weekNum}</h2>
               ${weekBadge}
             </div>
           </div>
-          <div class="grid grid-cols-7 gap-1.5">
+          <div class="grid grid-cols-7 gap-2">
             ${colsHtml}
           </div>
         </section>
@@ -981,21 +986,20 @@
       const dark = isNightMode();
 
       document.getElementById('board-body').className = dark
-        ? 'bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-500'
-        : 'bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-500';
+        ? 'board-dark-bg text-slate-100 font-sans min-h-screen flex flex-col transition-all duration-500'
+        : 'board-light-bg text-slate-800 font-sans min-h-screen flex flex-col transition-all duration-500';
 
       const weekBtn = document.getElementById('week-count-btn');
       weekBtn.textContent = showWeeks === 1 ? '1v' : '2v';
       weekBtn.title = showWeeks === 1 ? 'Visar 1 vecka – klicka för 2 veckor' : 'Visar 2 veckor – klicka för 1 vecka';
 
-      // Aktiv markering på Idag / Nästa v.
       const todayNavBtn = document.getElementById('nav-today-btn');
       const nextNavBtn = document.getElementById('nav-next-btn');
       todayNavBtn.className = weekOffset === 0
-        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500/80 text-white transition whitespace-nowrap'
+        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500/90 text-white shadow-xs transition whitespace-nowrap'
         : 'px-2 py-0.5 text-xs font-bold rounded-full text-slate-200 hover:text-emerald-300 transition whitespace-nowrap';
       nextNavBtn.className = weekOffset === 1
-        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-500/90 text-white transition whitespace-nowrap'
+        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-500/90 text-white shadow-xs transition whitespace-nowrap'
         : 'px-2 py-0.5 text-xs font-bold rounded-full text-slate-200 hover:text-indigo-300 transition whitespace-nowrap';
 
       const nightBtn = document.getElementById('night-toggle-btn');
@@ -1017,7 +1021,7 @@
       if (countdownConfig.title && countdownConfig.date) {
         const diffDays = Math.ceil((new Date(countdownConfig.date + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000);
         cdEl.innerHTML = diffDays >= 0
-          ? `<span class="bg-indigo-500 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap">⏳ ${diffDays === 0 ? 'Idag!' : diffDays + ' d'}</span>`
+          ? `<span class="bg-indigo-500/90 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap">⏳ ${diffDays === 0 ? 'Idag!' : diffDays + ' d'}</span>`
           : '';
       }
 
@@ -1030,22 +1034,22 @@
       });
 
       const focusCard = document.getElementById('today-focus-card');
-      focusCard.className = `rounded-2xl border p-3 shadow-xs transition-colors ${dark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`;
+      focusCard.className = `rounded-3xl border p-3.5 shadow-sm backdrop-blur-md transition-colors ${dark ? 'bg-gradient-to-br from-emerald-950/70 to-slate-900/90 border-emerald-800/70' : 'bg-gradient-to-br from-emerald-50/95 via-white to-teal-50/80 border-emerald-200/80'}`;
 
       focusCard.innerHTML = `
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider ${dark ? 'text-emerald-400' : 'text-emerald-800'}">🍽️ Kvällens middag</h2>
-          <button onclick="openQuickModal('${todayIso}', 'dinner')" class="text-xs font-bold px-2.5 py-1 rounded-lg border transition active:scale-95 ${dark ? 'bg-emerald-950/50 border-emerald-800 text-emerald-300' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">+ Ändra</button>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider ${dark ? 'text-emerald-300' : 'text-emerald-800'}">🍽️ Kvällens middag</h2>
+          <button onclick="openQuickModal('${todayIso}', 'dinner')" class="text-xs font-bold px-2.5 py-1 rounded-xl border transition active:scale-95 ${dark ? 'bg-emerald-900/60 border-emerald-700 text-emerald-200' : 'bg-white border-emerald-200 text-emerald-700 shadow-2xs'}">+ Ändra</button>
         </div>
         ${todayDinners.length
-          ? todayDinners.map(d => `<p class="text-sm font-bold rounded-xl p-2.5 border ${dark ? 'text-emerald-100 bg-emerald-950/60 border-emerald-800' : 'text-slate-900 bg-emerald-50 border-emerald-200'}">${d.title.replace(/^Middag:\s*/i, '')}</p>`).join('')
-          : `<p class="text-xs ${dark ? 'text-slate-500' : 'text-slate-400'} italic">Ingen middag spikad idag.</p>`}
+          ? todayDinners.map(d => `<p class="text-base font-extrabold leading-snug rounded-2xl p-3 border ${dark ? 'text-emerald-100 bg-emerald-950/80 border-emerald-800' : 'text-emerald-950 bg-white/90 border-emerald-200/80 shadow-2xs'}">${d.title.replace(/^Middag:\s*/i, '')}</p>`).join('')
+          : `<p class="text-xs ${dark ? 'text-slate-400' : 'text-slate-500'} italic">Ingen middag spikad idag.</p>`}
         ${pendingAll.length > 0 ? `
-          <div class="mt-2.5 pt-2.5 border-t ${dark ? 'border-slate-800' : 'border-slate-100'}">
+          <div class="mt-3 pt-2.5 border-t ${dark ? 'border-emerald-900/60' : 'border-emerald-200/60'}">
             <span class="text-xs font-bold ${dark ? 'text-amber-400' : 'text-amber-800'} block mb-1.5">💡 Förslag (${pendingAll.length})</span>
             <div class="space-y-1.5">
               ${pendingAll.map(ev => `
-                <div class="rounded-lg p-2 text-xs flex items-center justify-between gap-2 border ${dark ? 'bg-amber-950/40 border-amber-800/70' : 'bg-amber-50 border-amber-200'}">
+                <div class="rounded-xl p-2 text-xs flex items-center justify-between gap-2 border ${dark ? 'bg-amber-950/50 border-amber-800/70' : 'bg-amber-50/90 border-amber-200'}">
                   <div class="truncate">
                     <span class="font-bold">${ev.person}:</span> ${ev.title}
                   </div>
@@ -1066,15 +1070,15 @@
 
       const openTasks = homeworks.filter(h => !h.done);
       const hwPanel = document.getElementById('homework-panel');
-      hwPanel.className = `rounded-2xl border p-3 shadow-xs flex-1 transition-colors ${dark ? 'bg-slate-900/90 border-rose-900/50' : 'bg-rose-50/80 border-rose-200'}`;
+      hwPanel.className = `rounded-3xl border p-3.5 shadow-sm backdrop-blur-md flex-1 transition-colors ${dark ? 'bg-slate-900/80 border-rose-900/60' : 'bg-gradient-to-b from-rose-50/90 to-white/90 border-rose-200/80'}`;
 
       hwPanel.innerHTML = `
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-1.5">
             <h2 class="text-xs font-extrabold uppercase tracking-wider ${dark ? 'text-rose-300' : 'text-rose-900'}">📚 Läxor</h2>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${dark ? 'bg-rose-950 text-rose-200 border border-rose-800' : 'bg-rose-200 text-rose-950'}">${openTasks.length} kvar</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${dark ? 'bg-rose-950 text-rose-200 border border-rose-800' : 'bg-rose-200/90 text-rose-950'}">${openTasks.length} kvar</span>
           </div>
-          <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-xs font-bold px-2.5 py-1 rounded-lg border transition active:scale-95 ${dark ? 'bg-slate-800 border-slate-700 text-rose-300' : 'bg-white border-rose-200 text-rose-700'}">+ Läxa</button>
+          <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-xs font-bold px-2.5 py-1 rounded-xl border transition active:scale-95 ${dark ? 'bg-slate-800 border-slate-700 text-rose-300' : 'bg-white border-rose-200 text-rose-700 shadow-2xs'}">+ Läxa</button>
         </div>
         ${streakBadges ? `<div class="flex flex-wrap gap-1.5 mb-2.5">${streakBadges}</div>` : ''}
         <div class="space-y-2">
@@ -1084,13 +1088,13 @@
             const target = hw.target_count || 1;
             const completed = hw.completed_count ?? (hw.done ? target : 0);
             const cardStyle = dark
-              ? (hw.done ? 'bg-slate-900/50 border-slate-800 opacity-50' : 'bg-slate-800 border-rose-900/60 hover:border-rose-600')
-              : (hw.done ? 'bg-white border-slate-200 opacity-60' : 'bg-white border-rose-200 hover:border-rose-400');
+              ? (hw.done ? 'bg-slate-900/50 border-slate-800 opacity-50' : 'bg-slate-800/90 border-rose-900/60 hover:border-rose-600')
+              : (hw.done ? 'bg-white/60 border-slate-200 opacity-60' : 'bg-white border-rose-200/80 shadow-2xs hover:border-rose-400');
 
             return `
-              <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2.5 rounded-xl border transition active:scale-[0.98] ${cardStyle}">
+              <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2.5 rounded-2xl border transition active:scale-[0.98] ${cardStyle}">
                 <div class="flex items-center justify-between gap-1 mb-1">
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.cls}">${p.txt}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${p.cls}">${p.txt}</span>
                   <span class="text-[10px] font-semibold ${dark ? 'text-slate-400' : 'text-slate-500'}">${hw.due_date.slice(5)}</span>
                 </div>
                 <div class="flex items-start gap-2">
@@ -1118,7 +1122,6 @@
       }
     }
 
-    // Starta och auto-uppdatera var 2:a minut i bakgrunden
     renderBoard();
     loadAllData();
     fetchSchoolLunch();
