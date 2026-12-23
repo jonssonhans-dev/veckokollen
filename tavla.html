@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Veckokollen – Tavla</title>
-  <link rel="manifest" href="/manifest.json">
+  <!-- Ingen manifest.json här så att hemskärmsikonen alltid öppnar tavla.html och inte index.html -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Veckokollen">
+  <meta name="apple-mobile-web-app-title" content="Veckokollen Tavla">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -48,7 +48,7 @@
     </div>
   </header>
 
-  <!-- Huvudyta: Sidopanel + 2-veckorsschema (Anpassad för både stående & liggande iPad Air 2) -->
+  <!-- Huvudyta: Sidopanel + 2-veckorsschema -->
   <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2 p-2 max-w-[1800px] w-full mx-auto">
 
     <!-- Vänster sidopanel -->
@@ -58,7 +58,7 @@
     </aside>
 
     <!-- Höger 2-veckorsöversikt -->
-    <main class="md:col-span-10 flex flex-col gap-2" id="two-week-board"></main>
+    <main class="md:col-span-10 flex flex-col gap-2.5" id="two-week-board"></main>
   </div>
 
   <!-- Enkel modal för att lägga till på storskärmen -->
@@ -453,7 +453,7 @@
       return { txt: `${emo} Alla`, cls: 'bg-purple-100 text-purple-800' };
     }
 
-    function renderWeekRow(offset, labelPrefix, dark) {
+    function renderWeekRow(offset, labelPrefix, dark, isCurrentRow = false) {
       const days = buildWeekDays(offset);
       const weekNum = getISOWeekNumber(new Date(days[0].iso + 'T12:00:00'));
       const kidsHere = isKidsWeek(weekNum);
@@ -463,8 +463,16 @@
       });
 
       const weekBadge = kidsHere
-        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${dark ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800' : 'bg-emerald-100 text-emerald-900 border-emerald-300'}">🏠 Barnvecka</span>`
-        : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${dark ? 'bg-amber-950/80 text-amber-300 border-amber-800' : 'bg-amber-100 text-amber-900 border-amber-300'}">☕ Egen vecka</span>`;
+        ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800' : 'bg-emerald-100 text-emerald-900 border-emerald-300'}">🏠 Barnvecka</span>`
+        : `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-amber-950/80 text-amber-300 border-amber-800' : 'bg-amber-100 text-amber-900 border-amber-300'}">☕ Egen vecka</span>`;
+
+      // Större text och mer rymd för nuvarande vecka (isCurrentRow = true)
+      const minH = isCurrentRow ? 'min-h-[210px]' : 'min-h-[145px]';
+      const dayTitleSize = isCurrentRow ? 'text-xs' : 'text-[11px]';
+      const lunchTextSize = isCurrentRow ? 'text-[11px]' : 'text-[10px]';
+      const evTitleSize = isCurrentRow ? 'text-xs' : 'text-[10px]';
+      const badgeSize = isCurrentRow ? 'text-[10px]' : 'text-[9px]';
+      const weekHeadingSize = isCurrentRow ? 'text-base' : 'text-sm';
 
       const colsHtml = days.map(d => {
         const w = weatherCache[d.iso];
@@ -486,38 +494,38 @@
         }
 
         return `
-          <div class="rounded-xl border p-2 flex flex-col justify-between min-h-[155px] transition-colors ${cardCls}">
+          <div class="rounded-xl border p-2 flex flex-col justify-between ${minH} transition-colors ${cardCls}">
             <div>
               <!-- Dag-header -->
               <div class="flex items-start justify-between border-b ${dark ? 'border-slate-800' : 'border-slate-100'} pb-1 mb-1.5">
                 <div class="min-w-0">
-                  <span class="text-[11px] font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'} block truncate">${d.short} ${d.dateLabel}</span>
-                  ${w ? `<span class="text-[10px] ${dark ? 'text-sky-400' : 'text-sky-700'} font-semibold">${w.icon} ${w.range}</span>` : ''}
+                  <span class="${dayTitleSize} font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'} block truncate">${d.short} ${d.dateLabel}</span>
+                  ${w ? `<span class="text-[11px] ${dark ? 'text-sky-400' : 'text-sky-700'} font-semibold">${w.icon} ${w.range}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-0.5 shrink-0">
                   ${d.isToday ? `<span class="text-[9px] font-bold bg-indigo-600 text-white px-1 py-0.5 rounded">IDAG</span>` : ''}
-                  <button onclick="openQuickModal('${d.iso}')" title="Lägg till" class="w-4 h-4 rounded font-bold text-[10px] flex items-center justify-center ${dark ? 'bg-slate-800 hover:bg-indigo-900 text-slate-300' : 'bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700'}">+</button>
+                  <button onclick="openQuickModal('${d.iso}')" title="Lägg till" class="w-5 h-5 rounded font-bold text-xs flex items-center justify-center ${dark ? 'bg-slate-800 hover:bg-indigo-900 text-slate-300' : 'bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700'}">+</button>
                 </div>
               </div>
 
               <!-- Skolmat + kompakt betyg -->
               ${(!d.isWeekend && lunchText) ? `
-                <div class="rounded-lg p-1 mb-1.5 text-[10px] border ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
-                  <p class="${dark ? 'text-slate-300' : 'text-slate-700'} leading-tight line-clamp-2" title="${lunchText}">🍽️ ${lunchText}</p>
-                  <div class="flex justify-end gap-0.5 mt-0.5">
+                <div class="rounded-lg p-1.5 mb-1.5 ${lunchTextSize} border ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
+                  <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug line-clamp-2" title="${lunchText}">🍽️ ${lunchText}</p>
+                  <div class="flex justify-end gap-0.5 mt-1">
                     ${['down', 'neutral', 'up'].map(v => {
                       const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
                       const act = rating === v
                         ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
                         : 'opacity-35 grayscale hover:opacity-80';
-                      return `<button onclick="rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-4 h-4 text-[9px] rounded border border-transparent ${act}">${ico}</button>`;
+                      return `<button onclick="rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-5 h-5 text-[10px] rounded border border-transparent ${act}">${ico}</button>`;
                     }).join('')}
                   </div>
                 </div>
               ` : ''}
 
               <!-- Händelser & Middag -->
-              <div class="space-y-1">
+              <div class="space-y-1.5">
                 ${dayEvents.map(ev => {
                   const p = getPersonPill(ev.person, dark);
                   const isPending = ev.status === 'pending';
@@ -532,16 +540,16 @@
                       : (ev.is_dinner ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200');
                   }
                   return `
-                    <div class="p-1 rounded-md border text-[10px] ${evBg}">
+                    <div class="p-1.5 rounded-md border ${evTitleSize} ${evBg}">
                       <div class="flex items-center justify-between gap-0.5">
-                        <span class="font-bold px-1 rounded text-[9px] truncate ${p.cls}">${p.txt}</span>
+                        <span class="font-bold px-1 rounded ${badgeSize} truncate ${p.cls}">${p.txt}</span>
                         <div class="flex items-center gap-0.5 shrink-0">
-                          ${ev.start_time ? `<span class="font-semibold ${dark ? 'text-slate-400' : 'text-slate-500'}">${ev.start_time}</span>` : ''}
-                          ${(isAdmin && isPending) ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-1 rounded text-[9px] font-bold">✓</button>` : ''}
+                          ${ev.start_time ? `<span class="font-semibold ${badgeSize} ${dark ? 'text-slate-300' : 'text-slate-500'}">${ev.start_time}</span>` : ''}
+                          ${(isAdmin && isPending) ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-1 rounded ${badgeSize} font-bold">✓</button>` : ''}
                           ${isAdmin ? `<button onclick="deleteEvent('${ev.id}')" class="text-slate-400 hover:text-rose-500 font-bold">✕</button>` : ''}
                         </div>
                       </div>
-                      <p class="font-medium ${dark ? 'text-slate-100' : 'text-slate-800'} mt-0.5 leading-tight">${ev.title}</p>
+                      <p class="font-semibold ${dark ? 'text-slate-100' : 'text-slate-800'} mt-0.5 leading-snug">${ev.title}</p>
                     </div>
                   `;
                 }).join('')}
@@ -555,7 +563,7 @@
         <section class="rounded-2xl border p-2.5 shadow-2xs transition-colors ${dark ? 'bg-slate-900/50 border-slate-800' : 'bg-white/70 border-slate-200'}">
           <div class="flex items-center justify-between mb-1.5 px-1">
             <div class="flex items-center gap-2">
-              <h2 class="text-sm font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'}">${labelPrefix} • Vecka ${weekNum}</h2>
+              <h2 class="${weekHeadingSize} font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'}">${labelPrefix} • Vecka ${weekNum}</h2>
               ${weekBadge}
             </div>
           </div>
@@ -673,8 +681,8 @@
       `;
 
       document.getElementById('two-week-board').innerHTML =
-        renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vecka 1', dark) +
-        renderWeekRow(weekOffset + 1, weekOffset === 0 ? 'Nästa vecka' : 'Vecka 2', dark);
+        renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vecka 1', dark, true) +
+        renderWeekRow(weekOffset + 1, weekOffset === 0 ? 'Nästa vecka' : 'Vecka 2', dark, false);
     }
 
     // Starta och auto-uppdatera var 2:a minut i bakgrunden
