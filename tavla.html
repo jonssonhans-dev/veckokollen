@@ -284,7 +284,7 @@
           ...n,
           iso,
           weekday: d.getDay(),
-          dateLabel: `${d.getDate()}${months[d.getMonth()]}`,
+          dateLabel: `${d.getDate()} ${months[d.getMonth()]}`,
           isWeekend: i >= 5,
           isToday: iso === todayIso,
           isPast: iso < todayIso
@@ -536,7 +536,49 @@
         const currTemp = Math.round(data.current.temperature_2m);
         const currCode = data.current.weather_code;
         const currInfo = interpretWeatherCode(currCode);
-        document.getElementById('weather-pill').innerHTML = `<span>${currInfo.icon}</span><span>${currTemp}°C • ${getClothingTip(currTemp, currCode)}</span>`;  data.daily.time.forEach((dateStr, i) => { const info = interpretWeatherCode(data.daily.weather_code[i]); const maxT = Math.round(data.daily.temperature_2m_max[i]); const minT = Math.round(data.daily.temperature_2m_min[i]); weatherCache[dateStr] = { icon: info.icon, text: info.text, range: `${minT}°/${maxT}°` }; }); renderBoard(); if (activeDetailIso) renderDayDetail(activeDetailIso); } catch (e) {} }  async function toggleHomework(id) { const hw = homeworks.find(h => h.id === id); if (!hw) return; const wasDone = Boolean(hw.done); const target = hw.target_count \vert{}\vert{} 1; const current = hw.completed_count ?? (hw.done ? target : 0); const nextCount = current >= target ? 0 : current + 1; hw.completed_count = nextCount; hw.done = nextCount >= target; renderBoard(); if (activeDetailIso) renderDayDetail(activeDetailIso);  if (!wasDone && hw.done) { const personOpenLeft = homeworks.filter(h => h.person === hw.person && !h.done).length; if (personOpenLeft === 0) { await updateHomeworkStreak(hw.person); } }  await db.from('homeworks').update({ completed_count: nextCount, done: hw.done }).eq('id', id); }  async function rateLunch(iso, schoolKey, vote) { const key = `${iso}_${schoolKey}`; const next = lunchRatings[key] === vote ? '' : vote; if (next) lunchRatings[key] = next; else delete lunchRatings[key]; renderBoard(); if (activeDetailIso) renderDayDetail(activeDetailIso); await db.from('profiles').upsert({ person: `_rate_${key}`, avatar: next || '-' });
+        document.getElementById('weather-pill').innerHTML = `<span>${currInfo.icon}</span><span>${currTemp}°C • ${getClothingTip(currTemp, currCode)}</span>`;
+
+        data.daily.time.forEach((dateStr, i) => {
+          const info = interpretWeatherCode(data.daily.weather_code[i]);
+          const maxT = Math.round(data.daily.temperature_2m_max[i]);
+          const minT = Math.round(data.daily.temperature_2m_min[i]);
+          weatherCache[dateStr] = { icon: info.icon, text: info.text, range: `${minT}°/${maxT}°` };
+        });
+        renderBoard();
+        if (activeDetailIso) renderDayDetail(activeDetailIso);
+      } catch (e) {}
+    }
+
+    async function toggleHomework(id) {
+      const hw = homeworks.find(h => h.id === id);
+      if (!hw) return;
+      const wasDone = Boolean(hw.done);
+      const target = hw.target_count || 1;
+      const current = hw.completed_count ?? (hw.done ? target : 0);
+      const nextCount = current >= target ? 0 : current + 1;
+      hw.completed_count = nextCount;
+      hw.done = nextCount >= target;
+      renderBoard();
+      if (activeDetailIso) renderDayDetail(activeDetailIso);
+
+      if (!wasDone && hw.done) {
+        const personOpenLeft = homeworks.filter(h => h.person === hw.person && !h.done).length;
+        if (personOpenLeft === 0) {
+          await updateHomeworkStreak(hw.person);
+        }
+      }
+
+      await db.from('homeworks').update({ completed_count: nextCount, done: hw.done }).eq('id', id);
+    }
+
+    async function rateLunch(iso, schoolKey, vote) {
+      const key = `${iso}_${schoolKey}`;
+      const next = lunchRatings[key] === vote ? '' : vote;
+      if (next) lunchRatings[key] = next;
+      else delete lunchRatings[key];
+      renderBoard();
+      if (activeDetailIso) renderDayDetail(activeDetailIso);
+      await db.from('profiles').upsert({ person: `_rate_${key}`, avatar: next || '-' });
     }
 
     async function approveEvent(id) {
@@ -592,12 +634,14 @@
       const dayHomeworks = homeworks.filter(h => h.due_date === iso);
       const lyckebyText = schoolMenus.lyckeby[iso] || '';
       const hagaText = schoolMenus.haga[iso] || '';
-      const lyckebyRating = lunchRatings[`${iso}_lyckeby`] \vert{}\vert{} ''; const hagaRating = lunchRatings[`${iso}_haga`] || '';
+      const lyckebyRating = lunchRatings[`${iso}_lyckeby`] || '';
+      const hagaRating = lunchRatings[`${iso}_haga`] || '';
 
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2 pb-3 border-b ${dark ? 'border-slate-800' : 'border-slate-200'}">
           <div>
-            <h2 class="text-lg font-extrabold capitalize">${fullDateTitle}</h2>${w ? `<p class="text-xs font-semibold ${dark ? 'text-sky-400' : 'text-sky-700'} mt-0.5">${w.icon} ${w.text} • ${w.range}</p>` : ''}
+            <h2 class="text-lg font-extrabold capitalize">${fullDateTitle}</h2>
+            ${w ? `<p class="text-xs font-semibold ${dark ? 'text-sky-400' : 'text-sky-700'} mt-0.5">${w.icon} ${w.text} • ${w.range}</p>` : ''}
           </div>
           <button onclick="closeDayDetail()" class="w-8 h-8 rounded-full font-bold text-lg flex items-center justify-center ${dark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}">✕</button>
         </div>
@@ -618,4 +662,439 @@
                       }).join('')}
                     </div>
                   </div>
-                  <p class="text-sm mt-1">${lyckebyText}</
+                  <p class="text-sm mt-1">${lyckebyText}</p>
+                </div>
+              ` : ''}
+              ${hagaText ? `
+                <div class="p-3 rounded-xl border ${dark ? 'bg-slate-800/70 border-slate-700' : 'bg-emerald-50/50 border-emerald-100'}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold ${dark ? 'text-emerald-300' : 'text-emerald-700'}">${avatars.Nils || '🚀'} Hagaskolan</span>
+                    <div class="flex gap-1">
+                      ${['down', 'neutral', 'up'].map(v => {
+                        const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
+                        const act = hagaRating === v ? (dark ? 'bg-amber-900 border-amber-500 opacity-100' : 'bg-amber-100 border-amber-400 opacity-100') : 'opacity-40 grayscale';
+                        return `<button onclick="rateLunch('${iso}', 'haga', '${v}')" class="w-7 h-7 rounded-lg border border-transparent text-sm ${act}">${ico}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <p class="text-sm mt-1">${hagaText}</p>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[11px] font-extrabold uppercase tracking-wider ${dark ? 'text-slate-400' : 'text-slate-500'}">📅 Schema & Middag</h3>
+            <button onclick="openQuickModal('${iso}', 'event')" class="text-xs font-bold text-indigo-500 hover:underline">+ Lägg till</button>
+          </div>
+          ${events.length === 0 ? `<p class="text-xs italic ${dark ? 'text-slate-500' : 'text-slate-400'}">Inget inplanerat denna dag.</p>` : `
+            <div class="space-y-2">
+              ${events.map(ev => {
+                const p = getPersonPill(ev.person, dark);
+                const isPending = ev.status === 'pending';
+                const evBg = dark
+                  ? (isPending ? 'bg-amber-950/50 border-amber-700 border-dashed' : (ev.is_dinner ? 'bg-emerald-950/45 border-emerald-800' : 'bg-slate-800 border-slate-700'))
+                  : (isPending ? 'bg-amber-50 border-amber-300 border-dashed' : (ev.is_dinner ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'));
+                return `
+                  <div class="p-3 rounded-xl border flex items-center justify-between gap-2 ${evBg}">
+                    <div>
+                      <div class="flex items-center gap-1.5 mb-0.5">
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded ${p.cls}">${p.txt}</span>
+                        ${ev.start_time ? `<span class="text-xs font-bold ${dark ? 'text-slate-300' : 'text-slate-600'}">🕒 ${ev.start_time}</span>` : ''}
+                        ${isPending ? `<span class="text-[10px] font-bold text-amber-500 uppercase">Förslag</span>` : ''}
+                      </div>
+                      <p class="text-sm font-bold">${ev.title}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${(isAdmin && isPending) ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold">✓</button>` : ''}
+                      ${isAdmin ? `<button onclick="deleteEvent('${ev.id}')" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-rose-500">✕</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+
+        ${dayHomeworks.length > 0 ? `
+          <div class="mt-4">
+            <h3 class="text-[11px] font-extrabold uppercase tracking-wider mb-2 ${dark ? 'text-rose-300' : 'text-rose-700'}">📚 Läxor / Prov denna dag</h3>
+            <div class="space-y-1.5">
+              ${dayHomeworks.map(hw => {
+                const p = getPersonPill(hw.person, dark);
+                return `
+                  <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2.5 rounded-xl border flex items-center justify-between gap-2 ${dark ? 'bg-slate-800 border-rose-900/60' : 'bg-rose-50/70 border-rose-200'}">
+                    <div class="flex items-center gap-2">
+                      <span class="text-base">${hw.done ? '✅' : '⬜'}</span>
+                      <div>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.cls}">${p.txt}</span>
+                        <p class="text-sm font-bold mt-0.5 ${hw.done ? 'line-through opacity-60' : ''}">${hw.title}</p>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function openQuickModal(iso, defaultType = 'event') {
+      document.getElementById('qm-date').value = iso;
+      document.getElementById('qm-type').value = defaultType;
+      document.getElementById('qm-title').value = '';
+      document.getElementById('qm-time').value = '';
+      toggleModalFields();
+      const modal = document.getElementById('quick-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    }
+
+    function closeQuickModal() {
+      const modal = document.getElementById('quick-modal');
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+
+    function toggleModalFields() {
+      const t = document.getElementById('qm-type').value;
+      document.getElementById('qm-time-box').classList.toggle('hidden', t !== 'event');
+    }
+
+    document.getElementById('quick-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const type = document.getElementById('qm-type').value;
+      const person = document.getElementById('qm-person').value;
+      const title = document.getElementById('qm-title').value;
+      const date = document.getElementById('qm-date').value;
+      const time = document.getElementById('qm-time').value || null;
+      closeQuickModal();
+
+      if (type === 'homework') {
+        const hwPerson = (person === 'Elsa' || person === 'Nils') ? person : 'Elsa';
+        const { data } = await db.from('homeworks').insert([{
+          person: hwPerson, title, hw_type: 'weekly', due_date: date, target_count: 1, recurrence: 'weekly', done: false, completed_count: 0
+        }]).select();
+        if (data) { homeworks.push(data[0]); renderBoard(); if (activeDetailIso) renderDayDetail(activeDetailIso); }
+      } else {
+        const isDinner = type === 'dinner';
+        const { data } = await db.from('events').insert([{
+          event_date: date,
+          start_time: isDinner ? null : time,
+          person: isDinner ? (isAdmin ? 'Alla' : person) : person,
+          title: isDinner ? `Middag: ${title}` : title,
+          status: isAdmin ? 'confirmed' : 'pending',
+          is_dinner: isDinner,
+          recurrence: 'none'
+        }]).select();
+        if (data) { rawEvents.push(data[0]); renderBoard(); if (activeDetailIso) renderDayDetail(activeDetailIso); }
+      }
+    });
+
+    function getPersonPill(person, dark) {
+      const emo = avatars[person] || '👤';
+      if (dark) {
+        if (person === 'Elsa') return { txt: `${emo} Elsa`, cls: 'bg-indigo-950 text-indigo-200 border border-indigo-800' };
+        if (person === 'Nils') return { txt: `${emo} Nils`, cls: 'bg-emerald-950 text-emerald-200 border border-emerald-800' };
+        if (person === 'Pappa') return { txt: `${emo} Pappa`, cls: 'bg-slate-800 text-slate-200 border border-slate-700' };
+        return { txt: `${emo} Alla`, cls: 'bg-purple-950 text-purple-200 border border-purple-800' };
+      }
+      if (person === 'Elsa') return { txt: `${emo} Elsa`, cls: 'bg-indigo-100 text-indigo-800' };
+      if (person === 'Nils') return { txt: `${emo} Nils`, cls: 'bg-emerald-100 text-emerald-800' };
+      if (person === 'Pappa') return { txt: `${emo} Pappa`, cls: 'bg-slate-200 text-slate-800' };
+      return { txt: `${emo} Alla`, cls: 'bg-purple-100 text-purple-800' };
+    }
+
+    function renderWeekRow(offset, labelPrefix, dark, isCurrentRow = false, isSingleWeekMode = false) {
+      const days = buildWeekDays(offset);
+      const weekNum = getISOWeekNumber(new Date(days[0].iso + 'T12:00:00'));
+      const kidsHere = isKidsWeek(weekNum);
+      const events = getExpandedEventsForDays(days).filter(ev => {
+        if (isAdmin) return true;
+        return ev.status !== 'pending' || !(ev.title || '').startsWith('📩');
+      });
+
+      const weekBadge = kidsHere
+        ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800' : 'bg-emerald-100 text-emerald-900 border-emerald-300'}">🏠 Barnvecka</span>`
+        : `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${dark ? 'bg-amber-950/80 text-amber-300 border-amber-800' : 'bg-amber-100 text-amber-900 border-amber-300'}">☕ Egen vecka</span>`;
+
+      const minH = isSingleWeekMode ? 'min-h-[420px]' : (isCurrentRow ? 'min-h-[210px]' : 'min-h-[145px]');
+      const dayTitleSize = isSingleWeekMode ? 'text-sm' : (isCurrentRow ? 'text-xs' : 'text-[11px]');
+      const lunchTextSize = isSingleWeekMode ? 'text-xs' : (isCurrentRow ? 'text-[11px]' : 'text-[10px]');
+      const evTitleSize = isSingleWeekMode ? 'text-xs' : (isCurrentRow ? 'text-xs' : 'text-[10px]');
+      const badgeSize = isSingleWeekMode ? 'text-[11px]' : (isCurrentRow ? 'text-[10px]' : 'text-[9px]');
+      const weekHeadingSize = isCurrentRow ? 'text-base' : 'text-sm';
+
+      const colsHtml = days.map(d => {
+        const w = weatherCache[d.iso];
+        const dayEvents = events
+          .filter(e => e.event_date === d.iso)
+          .sort((a, b) => (a.start_time || '99:99').localeCompare(b.start_time || '99:99'));
+        const lyckebyText = schoolMenus.lyckeby[d.iso] || '';
+        const hagaText = schoolMenus.haga[d.iso] || '';
+        const lyckebyRating = lunchRatings[`${d.iso}_lyckeby`] || '';
+        const hagaRating = lunchRatings[`${d.iso}_haga`] || '';
+
+        let cardCls;
+        if (dark) {
+          cardCls = d.isToday
+            ? 'bg-slate-900 border-indigo-500 ring-2 ring-indigo-500/30 shadow-md'
+            : (d.isPast ? 'bg-slate-900/40 border-slate-800/70 opacity-50' : (d.isWeekend ? 'bg-indigo-950/25 border-indigo-900/50' : 'bg-slate-900/85 border-slate-800'));
+        } else {
+          cardCls = d.isToday
+            ? 'bg-white border-indigo-500 ring-2 ring-indigo-200 shadow-sm'
+            : (d.isPast ? 'bg-slate-100/70 border-slate-200 opacity-60' : (d.isWeekend ? 'bg-indigo-50/40 border-indigo-200' : 'bg-white border-slate-200'));
+        }
+
+        return `
+          <div onclick="openDayDetail('${d.iso}')" class="cursor-pointer rounded-xl border p-2 flex flex-col justify-between ${minH} transition hover:ring-2 hover:ring-indigo-400/50 ${cardCls}">
+            <div>
+              <div class="flex items-start justify-between border-b ${dark ? 'border-slate-800' : 'border-slate-100'} pb-1 mb-1.5">
+                <div class="min-w-0">
+                  <span class="${dayTitleSize} font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'} block truncate">${d.short} ${d.dateLabel}</span>
+                  ${w ? `<span class="text-[11px] ${dark ? 'text-sky-400' : 'text-sky-700'} font-semibold">${w.icon} ${w.range}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  ${d.isToday ? `<span class="text-[9px] font-bold bg-indigo-600 text-white px-1 py-0.5 rounded">IDAG</span>` : ''}
+                  <button onclick="event.stopPropagation(); openQuickModal('${d.iso}')" title="Lägg till" class="w-5 h-5 rounded font-bold text-xs flex items-center justify-center ${dark ? 'bg-slate-800 hover:bg-indigo-900 text-slate-300' : 'bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700'}">+</button>
+                </div>
+              </div>
+
+              ${(!d.isWeekend && (lyckebyText || hagaText)) ? `
+                <div class="rounded-lg p-1.5 mb-1.5 ${lunchTextSize} border space-y-1.5 ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
+                  ${lyckebyText ? `
+                    <div>
+                      <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug ${isSingleWeekMode ? 'line-clamp-3' : 'line-clamp-2'}" title="Lyckebyskolan: ${lyckebyText}">
+                        <span class="font-bold ${dark ? 'text-indigo-300' : 'text-indigo-700'}">${avatars.Elsa || '🦊'} Lyckeby:</span> ${lyckebyText}
+                      </p>
+                      <div class="flex justify-end gap-0.5 mt-0.5">
+                        ${['down', 'neutral', 'up'].map(v => {
+                          const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
+                          const act = lyckebyRating === v
+                            ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
+                            : 'opacity-35 grayscale hover:opacity-80';
+                          return `<button onclick="event.stopPropagation(); rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-4 h-4 text-[9px] rounded border border-transparent ${act}">${ico}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                  ${hagaText ? `
+                    <div class="${lyckebyText ? `pt-1 border-t ${dark ? 'border-slate-700/60' : 'border-slate-200/60'}` : ''}">
+                      <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug ${isSingleWeekMode ? 'line-clamp-3' : 'line-clamp-2'}" title="Hagaskolan: ${hagaText}">
+                        <span class="font-bold ${dark ? 'text-emerald-300' : 'text-emerald-700'}">${avatars.Nils || '🚀'} Haga:</span> ${hagaText}
+                      </p>
+                      <div class="flex justify-end gap-0.5 mt-0.5">
+                        ${['down', 'neutral', 'up'].map(v => {
+                          const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
+                          const act = hagaRating === v
+                            ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
+                            : 'opacity-35 grayscale hover:opacity-80';
+                          return `<button onclick="event.stopPropagation(); rateLunch('${d.iso}', 'haga', '${v}')" class="w-4 h-4 text-[9px] rounded border border-transparent ${act}">${ico}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              ` : ''}
+
+              <div class="space-y-1.5">
+                ${dayEvents.map(ev => {
+                  const p = getPersonPill(ev.person, dark);
+                  const isPending = ev.status === 'pending';
+                  let evBg;
+                  if (dark) {
+                    evBg = isPending
+                      ? 'bg-amber-950/50 border-amber-700/70 border-dashed'
+                      : (ev.is_dinner ? 'bg-emerald-950/45 border-emerald-800/70' : 'bg-slate-800/90 border-slate-700/80');
+                  } else {
+                    evBg = isPending
+                      ? 'bg-amber-50 border-amber-300 border-dashed'
+                      : (ev.is_dinner ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200');
+                  }
+                  return `
+                    <div class="p-1.5 rounded-md border ${evTitleSize} ${evBg}">
+                      <div class="flex items-center justify-between gap-0.5">
+                        <span class="font-bold px-1 rounded ${badgeSize} truncate ${p.cls}">${p.txt}</span>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                          ${ev.start_time ? `<span class="font-semibold ${badgeSize} ${dark ? 'text-slate-300' : 'text-slate-500'}">${ev.start_time}</span>` : ''}
+                          ${(isAdmin && isPending) ? `<button onclick="event.stopPropagation(); approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-1 rounded ${badgeSize} font-bold">✓</button>` : ''}
+                          ${isAdmin ? `<button onclick="event.stopPropagation(); deleteEvent('${ev.id}')" class="text-slate-400 hover:text-rose-500 font-bold">✕</button>` : ''}
+                        </div>
+                      </div>
+                      <p class="font-semibold ${dark ? 'text-slate-100' : 'text-slate-800'} mt-0.5 leading-snug">${ev.title}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section class="rounded-2xl border p-2.5 shadow-2xs transition-colors ${dark ? 'bg-slate-900/50 border-slate-800' : 'bg-white/70 border-slate-200'}">
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <div class="flex items-center gap-2">
+              <h2 class="${weekHeadingSize} font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'}">${labelPrefix} • Vecka ${weekNum}</h2>
+              ${weekBadge}
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5">
+            ${colsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderBoard() {
+      const dark = isNightMode();
+
+      document.getElementById('board-body').className = dark
+        ? 'bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-500'
+        : 'bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col transition-colors duration-500';
+
+      const weekBtn = document.getElementById('week-count-btn');
+      weekBtn.textContent = showWeeks === 1 ? '1v' : '2v';
+      weekBtn.title = showWeeks === 1 ? 'Visar 1 vecka – klicka för 2 veckor' : 'Visar 2 veckor – klicka för 1 vecka';
+
+      // Aktiv markering på Idag / Nästa v.
+      const todayNavBtn = document.getElementById('nav-today-btn');
+      const nextNavBtn = document.getElementById('nav-next-btn');
+      todayNavBtn.className = weekOffset === 0
+        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500/80 text-white transition'
+        : 'px-2 py-0.5 text-xs font-bold rounded-full text-slate-200 hover:text-emerald-300 transition';
+      nextNavBtn.className = weekOffset === 1
+        ? 'px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-500/90 text-white transition'
+        : 'px-2 py-0.5 text-xs font-bold rounded-full text-slate-200 hover:text-indigo-300 transition';
+
+      const nightBtn = document.getElementById('night-toggle-btn');
+      nightBtn.textContent = dark ? '☀️' : '🌙';
+      nightBtn.title = dark ? 'Byt till ljust dagläge' : 'Byt till mörkt kvällsläge';
+
+      const lockBtn = document.getElementById('admin-lock-btn');
+      lockBtn.textContent = isAdmin ? '🔓 Pappa-läge aktivt' : '🔒 Lås upp Pappa';
+      lockBtn.className = isAdmin
+        ? 'text-xs font-bold px-2.5 py-1 rounded-full border border-amber-300 bg-amber-200 text-amber-950 transition'
+        : 'text-xs font-bold px-2.5 py-1 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition';
+
+      const activeMoods = ['Elsa', 'Nils', 'Pappa'].filter(u => moods[u] && moods[u] !== '-');
+      document.getElementById('family-moods').innerHTML = activeMoods.map(u =>
+        `<span class="bg-white/15 border border-white/20 px-2 py-0.5 rounded-full text-[11px] font-bold">${avatars[u] || '👤'} ${u}: ${formatCompactMood(moods[u])}</span>`
+      ).join('');
+
+      const cdEl = document.getElementById('countdown-pill');
+      if (countdownConfig.title && countdownConfig.date) {
+        const diffDays = Math.ceil((new Date(countdownConfig.date + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000);
+        cdEl.innerHTML = diffDays >= 0
+          ? `<span class="bg-indigo-500 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold">⏳ ${diffDays === 0 ? 'Idag!' : diffDays + ' d'} • ${countdownConfig.title}</span>`
+          : '';
+      }
+
+      const todayIso = getLocalIsoDate();
+      const todayDinners = rawEvents.filter(e => e.event_date === todayIso && (e.is_dinner || (e.title && e.title.toLowerCase().startsWith('middag:'))));
+      const pendingAll = rawEvents.filter(e => {
+        if (e.status !== 'pending') return false;
+        if (isAdmin) return true;
+        return !(e.title || '').startsWith('📩');
+      });
+
+      const focusCard = document.getElementById('today-focus-card');
+      focusCard.className = `rounded-2xl border p-3 shadow-xs transition-colors ${dark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`;
+
+      focusCard.innerHTML = `
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-[11px] font-extrabold uppercase tracking-wider ${dark ? 'text-emerald-400' : 'text-emerald-800'}">🍽️ Kvällens middag</h2>
+          <button onclick="openQuickModal('${todayIso}', 'dinner')" class="text-[11px] font-bold ${dark ? 'text-emerald-400' : 'text-emerald-700'} hover:underline">+ Ändra</button>
+        </div>
+        ${todayDinners.length
+          ? todayDinners.map(d => `<p class="text-xs font-bold rounded-xl p-2 border ${dark ? 'text-emerald-100 bg-emerald-950/60 border-emerald-800' : 'text-slate-900 bg-emerald-50 border-emerald-200'}">${d.title.replace(/^Middag:\s*/i, '')}</p>`).join('')
+          : `<p class="text-[11px] ${dark ? 'text-slate-500' : 'text-slate-400'} italic">Ingen middag spikad idag.</p>`}
+        ${pendingAll.length > 0 ? `
+          <div class="mt-2 pt-2 border-t ${dark ? 'border-slate-800' : 'border-slate-100'}">
+            <span class="text-[11px] font-bold ${dark ? 'text-amber-400' : 'text-amber-800'} block mb-1">💡 Förslag (${pendingAll.length})</span>
+            <div class="space-y-1">
+              ${pendingAll.map(ev => `
+                <div class="rounded-lg p-1.5 text-[10px] flex items-center justify-between gap-1 border ${dark ? 'bg-amber-950/40 border-amber-800/70' : 'bg-amber-50 border-amber-200'}">
+                  <div class="truncate">
+                    <span class="font-bold">${ev.person}:</span> ${ev.title}
+                  </div>
+                  ${isAdmin ? `<button onclick="approveEvent('${ev.id}')" class="bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold shrink-0">✓</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      renderPackBagPanel(dark);
+
+      const streakBadges = ['Elsa', 'Nils']
+        .filter(name => (hwStreaks[name]?.count || 0) > 0)
+        .map(name => `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border ${dark ? 'bg-orange-950/70 text-orange-300 border-orange-800' : 'bg-orange-100 text-orange-800 border-orange-200'}">🔥 ${name}: ${hwStreaks[name].count} v</span>`)
+        .join('');
+
+      const openTasks = homeworks.filter(h => !h.done);
+      const hwPanel = document.getElementById('homework-panel');
+      hwPanel.className = `rounded-2xl border p-3 shadow-xs flex-1 transition-colors ${dark ? 'bg-slate-900/90 border-rose-900/50' : 'bg-rose-50/80 border-rose-200'}`;
+
+      hwPanel.innerHTML = `
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-[11px] font-extrabold uppercase tracking-wider ${dark ? 'text-rose-300' : 'text-rose-900'}">📚 Läxor</h2>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${dark ? 'bg-rose-950 text-rose-200 border border-rose-800' : 'bg-rose-200 text-rose-950'}">${openTasks.length} kvar</span>
+          </div>
+          <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-[10px] font-bold px-1.5 py-0.5 rounded-lg border ${dark ? 'bg-slate-800 border-slate-700 text-rose-300' : 'bg-white border-rose-200 text-rose-700'}">+</button>
+        </div>
+        ${streakBadges ? `<div class="flex flex-wrap gap-1 mb-2">${streakBadges}</div>` : ''}
+        <div class="space-y-1.5">
+          ${homeworks.length === 0 ? `<p class="text-[11px] ${dark ? 'text-slate-500' : 'text-slate-500'} italic">Allt klart!</p>` : ''}
+          ${homeworks.map(hw => {
+            const p = getPersonPill(hw.person, dark);
+            const target = hw.target_count || 1;
+            const completed = hw.completed_count ?? (hw.done ? target : 0);
+            const cardStyle = dark
+              ? (hw.done ? 'bg-slate-900/50 border-slate-800 opacity-50' : 'bg-slate-800 border-rose-900/60 hover:border-rose-600')
+              : (hw.done ? 'bg-white border-slate-200 opacity-60' : 'bg-white border-rose-200 hover:border-rose-400');
+
+            return `
+              <div onclick="toggleHomework('${hw.id}')" class="cursor-pointer p-2 rounded-xl border transition ${cardStyle}">
+                <div class="flex items-center justify-between gap-1 mb-0.5">
+                  <span class="text-[10px] font-bold px-1.5 py-0.2 rounded ${p.cls}">${p.txt}</span>
+                  <span class="text-[10px] font-semibold ${dark ? 'text-slate-400' : 'text-slate-500'}">${hw.due_date.slice(5)}</span>
+                </div>
+                <p class="text-[11px] font-bold leading-tight ${dark ? 'text-slate-100' : 'text-slate-800'} ${hw.done ? 'line-through' : ''}">${hw.title}</p>
+                ${target > 1 ? `
+                  <div class="flex gap-1 mt-1">
+                    ${Array.from({ length: target }).map((_, i) => `<span class="w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center ${i < completed ? 'bg-emerald-600 text-white' : (dark ? 'bg-slate-700 text-slate-400' : 'bg-slate-100 text-slate-400')}">${i < completed ? '✓' : i + 1}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const boardEl = document.getElementById('two-week-board');
+      if (showWeeks === 1) {
+        boardEl.innerHTML = renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vald vecka', dark, true, true);
+      } else {
+        boardEl.innerHTML =
+          renderWeekRow(weekOffset, weekOffset === 0 ? 'Denna vecka' : 'Vecka 1', dark, true, false) +
+          renderWeekRow(weekOffset + 1, weekOffset === 0 ? 'Nästa vecka' : 'Vecka 2', dark, false, false);
+      }
+    }
+
+    // Starta och auto-uppdatera var 2:a minut i bakgrunden
+    renderBoard();
+    loadAllData();
+    fetchSchoolLunch();
+    fetchHaningeWeather();
+    setInterval(loadAllData, 120000);
+    setInterval(fetchSchoolLunch, 1800000);
+    setInterval(fetchHaningeWeather, 1800000);
+  </script>
+</body>
+</html>
