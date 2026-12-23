@@ -215,6 +215,12 @@
           </div>
           <button type="button" onclick="saveCountdown()" class="mt-1.5 text-[11px] font-bold text-indigo-600">Spara nedräkning</button>
         </div>
+        <div class="pt-2 border-t border-slate-200">
+          <span class="text-xs font-bold text-slate-700 block mb-1">🧹 Ny termin (Skolmat):</span>
+          <button type="button" onclick="resetAllLunchRatings()" class="w-full py-1.5 px-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+            🗑️ Nollställ alla lunchbetyg
+          </button>
+        </div>
       </div>
 
       <button onclick="closeProfilePicker()" class="w-full bg-indigo-600 text-white font-semibold py-2.5 rounded-xl mt-4 text-sm">Klar</button>
@@ -251,6 +257,7 @@
     let lunchRatings = {}; // format: { '2026-12-01_lyckeby': 'up' | 'neutral' | 'down' }
     let unseenHomeworkIds = [];
     let packedBagState = {}; // Synkas via Supabase (_packed_bag)
+    let hwStreaks = {};      // Synkas via Supabase (_hw_streak)
 
     const avatarChoices = ['🦊', '🐱', '🦄', '⚽', '🎨', '🚀', '🦖', '🎮', '🚴', '☕', '🎸', '🌟'];
 
@@ -264,6 +271,12 @@
       d.setUTCDate(d.getUTCDate() + 4 - dayNum);
       const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
       return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function getCurrentYearWeekKey() {
+      const now = new Date();
+      const wk = getISOWeekNumber(now);
+      return `${now.getFullYear()}-W${String(wk).padStart(2, '0')}`;
     }
 
     function buildWeekDays(offset = 0) {
@@ -396,6 +409,8 @@
             try { countdownConfig = JSON.parse(p.avatar); } catch(e) {}
           } else if (p.person === '_packed_bag' && p.avatar) {
             try { packedBagState = JSON.parse(p.avatar); } catch(e) { packedBagState = {}; }
+          } else if (p.person === '_hw_streak' && p.avatar) {
+            try { hwStreaks = JSON.parse(p.avatar); } catch(e) { hwStreaks = {}; }
           } else if (p.person.startsWith('_mood_')) {
             const name = p.person.replace('_mood_', '');
             moods[name] = (p.avatar === '-' ? '' : p.avatar);
@@ -435,6 +450,22 @@
       const dbKeys = oldKeys.map(k => `_rate_${k}`);
       await db.from('profiles').delete().in('person', dbKeys);
       render();
+    }
+
+    async function resetAllLunchRatings() {
+      if (!isAdmin) return;
+      const count = Object.keys(lunchRatings).length;
+      if (count === 0) {
+        alert("Det finns inga sparade lunchbetyg att rensa.");
+        return;
+      }
+      if (!confirm(`Vill du ta bort alla ${count} sparade lunchbetyg inför en ny termin?`)) return;
+
+      const dbKeys = Object.keys(lunchRatings).map(k => `_rate_${k}`);
+      lunchRatings = {};
+      render();
+      await db.from('profiles').delete().in('person', dbKeys);
+      alert("Alla lunchbetyg har nollställts!");
     }
 
     async function markHomeworkUnseen(hwId) {
@@ -969,6 +1000,28 @@
       }
     });
 
+    async function updateHomeworkStreak(person) {
+      const currentKey = getCurrentYearWeekKey();
+      const prev = hwStreaks[person] || { count: 0, lastWeek: '' };
+
+      // Räkna bara upp en gång per vecka och barn
+      if (prev.lastWeek === currentKey) return;
+
+      // Kolla om förra veckan var klar (annars börjar streaken om på 1)
+      const lastWeekDate = new Date();
+      lastWeekDate.setDate(lastWeekDate.getDate() - 7);
+      const prevWeekKey = `${lastWeekDate.getFullYear()}-W${String(getISOWeekNumber(lastWeekDate)).padStart(2, '0')}`;
+
+      const nextCount = (prev.lastWeek === prevWeekKey) ? (prev.count + 1) : 1;
+      hwStreaks[person] = { count: nextCount, lastWeek: currentKey };
+
+      render();
+      await db.from('profiles').upsert({
+        person: '_hw_streak',
+        avatar: JSON.stringify(hwStreaks)
+      });
+    }
+
     function triggerHomeworkCelebration(allDoneNow) {
       if (typeof confetti === 'function') {
         confetti({
@@ -1003,6 +1056,9 @@
 
       if (!wasDone && isDone) {
         const personOpenLeft = homeworks.filter(h => h.person === hw.person && !h.done).length;
+        if (personOpenLeft === 0) {
+          await updateHomeworkStreak(hw.person);
+        }
         triggerHomeworkCelebration(personOpenLeft === 0);
       }
 
@@ -1178,6 +1234,11 @@
         ? `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Allt klart! 🎉</span>`
         : `<span class="text-[11px] font-bold bg-rose-200/80 text-rose-900 px-2 py-0.5 rounded-full">${openTasks.length} kvar</span>`;
 
+      const streakBadges = ['Elsa', 'Nils']
+        .filter(name => (hwStreaks[name]?.count || 0) > 0)
+        .map(name => `<span class="text-[10px] font-extrabold bg-orange-100 text-orange-800 border border-orange-200 px-1.5 py-0.5 rounded-full">🔥 ${name}: ${hwStreaks[name].count} v</span>`)
+        .join(' ');
+
       const listHtml = isHomeworkOpen ? `
         <div class="space-y-1.5 mt-2.5 pt-2 border-t border-rose-200/60">
           ${visibleHomeworks.length === 0 ? `<p class="text-xs text-slate-500 italic">Inga läxor eller prov inlagda.</p>` : ''}
@@ -1231,12 +1292,13 @@
       return `
         <section class="${allDone ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/80 border-rose-200'} border rounded-xl p-3 shadow-xs transition-colors">
           <div class="flex justify-between items-center">
-            <button onclick="isHomeworkOpen = !isHomeworkOpen; render();" class="flex items-center gap-2 text-left flex-1">
+            <button onclick="isHomeworkOpen = !isHomeworkOpen; render();" class="flex items-center gap-2 text-left flex-1 flex-wrap">
               <span class="text-xs font-bold text-slate-500 w-3">${isHomeworkOpen ? '▾' : '▸'}</span>
               <span class="text-xs font-bold uppercase tracking-wider ${allDone ? 'text-emerald-900' : 'text-rose-900'}">📚 Pluggradar</span>
               ${statusBadge}
+              ${streakBadges}
             </button>
-            <button onclick="openSheet(null, 'homework')" class="text-[11px] font-bold text-rose-700 bg-white border border-rose-200 px-2 py-0.5 rounded-md shadow-2xs">+ Läxa/Prov</button>
+            <button onclick="openSheet(null, 'homework')" class="text-[11px] font-bold text-rose-700 bg-white border border-rose-200 px-2 py-0.5 rounded-md shadow-2xs shrink-0">+ Läxa/Prov</button>
           </div>
           ${listHtml}
         </section>
