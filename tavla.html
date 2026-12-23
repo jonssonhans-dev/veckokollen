@@ -16,6 +16,27 @@
         radial-gradient(800px 600px at 50% 100%, rgba(254, 243, 199, 0.35), transparent 60%),
         #f1f5f9;
     }
+    .board-light-clear {
+      background:
+        radial-gradient(1100px 550px at 15% -10%, rgba(254, 240, 138, 0.45), transparent 60%),
+        radial-gradient(950px 520px at 90% 0%, rgba(125, 211, 252, 0.50), transparent 58%),
+        radial-gradient(800px 600px at 50% 100%, rgba(255, 237, 213, 0.40), transparent 60%),
+        #f8fafc;
+    }
+    .board-light-rain {
+      background:
+        radial-gradient(1100px 550px at 10% -10%, rgba(148, 163, 184, 0.42), transparent 60%),
+        radial-gradient(950px 520px at 95% 0%, rgba(125, 211, 252, 0.32), transparent 55%),
+        radial-gradient(800px 600px at 50% 100%, rgba(203, 213, 225, 0.45), transparent 60%),
+        #e2e8f0;
+    }
+    .board-light-snow {
+      background:
+        radial-gradient(1100px 550px at 12% -10%, rgba(224, 242, 254, 0.85), transparent 60%),
+        radial-gradient(950px 520px at 92% 0%, rgba(186, 230, 253, 0.65), transparent 58%),
+        radial-gradient(800px 600px at 50% 100%, rgba(241, 245, 249, 0.90), transparent 60%),
+        #eff6ff;
+    }
     .board-dark-bg {
       background:
         radial-gradient(1000px 500px at 10% -10%, rgba(67, 56, 202, 0.28), transparent 60%),
@@ -145,6 +166,7 @@
     let showWeeks = Number(localStorage.getItem('veckokollen_show_weeks')) === 1 ? 1 : 2;
     let activeDetailIso = null;
     let manualNightOverride = null; // null = auto (20:00–06:00), true = mörkt, false = ljust
+    let currentWeatherTheme = 'default'; // 'default' | 'clear' | 'rain' | 'snow'
 
     let avatars = { Elsa: '🦊', Nils: '🚀', Pappa: '☕', Alla: '🏠' };
     let moods = { Elsa: '', Nils: '', Pappa: '' };
@@ -513,13 +535,13 @@
     }
 
     function interpretWeatherCode(code) {
-      if (code === 0) return { icon: "☀️", text: "Klart" };
-      if (code <= 3) return { icon: "⛅", text: "Halvklart" };
-      if (code <= 48) return { icon: "🌫️", text: "Dimma" };
-      if (code <= 67) return { icon: "🌧️", text: "Regn" };
-      if (code <= 77) return { icon: "❄️", text: "Snö" };
-      if (code <= 82) return { icon: "🌦️", text: "Skurar" };
-      return { icon: "🌨️", text: "Snöbyar" };
+      if (code === 0) return { icon: "☀️", text: "Klart", theme: "clear" };
+      if (code <= 3) return { icon: "⛅", text: "Halvklart", theme: "default" };
+      if (code <= 48) return { icon: "🌫️", text: "Dimma", theme: "rain" };
+      if (code <= 67) return { icon: "🌧️", text: "Regn", theme: "rain" };
+      if (code <= 77) return { icon: "❄️", text: "Snö", theme: "snow" };
+      if (code <= 82) return { icon: "🌦️", text: "Skurar", theme: "rain" };
+      return { icon: "🌨️", text: "Snöbyar", theme: "snow" };
     }
 
     function getClothingTip(temp, code) {
@@ -539,6 +561,7 @@
         const currTemp = Math.round(data.current.temperature_2m);
         const currCode = data.current.weather_code;
         const currInfo = interpretWeatherCode(currCode);
+        currentWeatherTheme = currInfo.theme;
         document.getElementById('weather-pill').innerHTML = `<span>${currInfo.icon}</span><span>${currTemp}°C • ${getClothingTip(currTemp, currCode)}</span>`;
 
         data.daily.time.forEach((dateStr, i) => {
@@ -982,12 +1005,19 @@
       `;
     }
 
+    function getLightWeatherClass() {
+      if (currentWeatherTheme === 'clear') return 'board-light-clear';
+      if (currentWeatherTheme === 'rain') return 'board-light-rain';
+      if (currentWeatherTheme === 'snow') return 'board-light-snow';
+      return 'board-light-bg';
+    }
+
     function renderBoard() {
       const dark = isNightMode();
 
       document.getElementById('board-body').className = dark
         ? 'board-dark-bg text-slate-100 font-sans min-h-screen flex flex-col transition-all duration-500'
-        : 'board-light-bg text-slate-800 font-sans min-h-screen flex flex-col transition-all duration-500';
+        : `${getLightWeatherClass()} text-slate-800 font-sans min-h-screen flex flex-col transition-all duration-500`;
 
       const weekBtn = document.getElementById('week-count-btn');
       weekBtn.textContent = showWeeks === 1 ? '1v' : '2v';
