@@ -134,6 +134,7 @@
     let moods = { Elsa: '', Nils: '', Pappa: '' };
     let countdownConfig = { title: 'Jullov 🎄', date: '2026-12-22' };
     let lunchRatings = {};
+    let lunchNotes = {};     // Synkas via Supabase (_lunch_note_YYYY-MM-DD_skola)
     let packedBagState = {}; // Synkas via Supabase (_packed_bag)
     let hwStreaks = {};      // Synkas via Supabase (_hw_streak)
     let rawEvents = [];
@@ -377,6 +378,10 @@
             const key = p.person.replace('_rate_', '');
             if (p.avatar && p.avatar !== '-') lunchRatings[key] = p.avatar;
             else delete lunchRatings[key];
+          } else if (p.person.startsWith('_lunch_note_')) {
+            const key = p.person.replace('_lunch_note_', '');
+            if (p.avatar && p.avatar !== '-') lunchNotes[key] = p.avatar;
+            else delete lunchNotes[key];
           } else {
             avatars[p.person] = p.avatar;
           }
@@ -384,6 +389,25 @@
       }
       renderBoard();
       if (activeDetailIso) renderDayDetail(activeDetailIso);
+    }
+
+    async function editLunchNote(iso, schoolKey) {
+      const key = `${iso}_${schoolKey}`;
+      const schoolName = schoolKey === 'lyckeby' ? 'Lyckebyskolan' : 'Hagaskolan';
+      const current = lunchNotes[key] || '';
+      const input = prompt(`Kommentar om maten på ${schoolName} (t.ex. "rester", "annan rätt", "jättegod"). Lämna tomt för att ta bort:`, current);
+      if (input === null) return;
+
+      const cleaned = input.trim();
+      if (cleaned) lunchNotes[key] = cleaned;
+      else delete lunchNotes[key];
+
+      renderBoard();
+      if (activeDetailIso) renderDayDetail(activeDetailIso);
+      await db.from('profiles').upsert({
+        person: `_lunch_note_${key}`,
+        avatar: cleaned || '-'
+      });
     }
 
     async function updateHomeworkStreak(person) {
@@ -630,6 +654,8 @@
       const hagaText = schoolMenus.haga[iso] || '';
       const lyckebyRating = lunchRatings[`${iso}_lyckeby`] || '';
       const hagaRating = lunchRatings[`${iso}_haga`] || '';
+      const lyckebyNote = lunchNotes[`${iso}_lyckeby`] || '';
+      const hagaNote = lunchNotes[`${iso}_haga`] || '';
 
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2 pb-3 border-b ${dark ? 'border-slate-800' : 'border-slate-200'}">
@@ -637,7 +663,7 @@
             <h2 class="text-lg font-extrabold capitalize">${fullDateTitle}</h2>
             ${w ? `<p class="text-xs font-semibold ${dark ? 'text-sky-400' : 'text-sky-700'} mt-0.5">${w.icon} ${w.text} • ${w.range}</p>` : ''}
           </div>
-          <button onclick="closeDayDetail()" class="w-8 h-8 rounded-full font-bold text-lg flex items-center justify-center ${dark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}">✕</button>
+          <button onclick="closeDayDetail()" class="w-9 h-9 rounded-full font-bold text-lg flex items-center justify-center ${dark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}">✕</button>
         </div>
 
         ${(!isWeekend && (lyckebyText || hagaText)) ? `
@@ -648,30 +674,34 @@
                 <div class="p-3 rounded-xl border ${dark ? 'bg-slate-800/70 border-slate-700' : 'bg-indigo-50/50 border-indigo-100'}">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold ${dark ? 'text-indigo-300' : 'text-indigo-700'}">${avatars.Elsa || '🦊'} Lyckebyskolan</span>
-                    <div class="flex gap-1">
+                    <div class="flex items-center gap-1.5">
                       ${['down', 'neutral', 'up'].map(v => {
                         const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
                         const act = lyckebyRating === v ? (dark ? 'bg-amber-900 border-amber-500 opacity-100' : 'bg-amber-100 border-amber-400 opacity-100') : 'opacity-40 grayscale';
-                        return `<button onclick="rateLunch('${iso}', 'lyckeby', '${v}')" class="w-7 h-7 rounded-lg border border-transparent text-sm ${act}">${ico}</button>`;
+                        return `<button onclick="rateLunch('${iso}', 'lyckeby', '${v}')" class="w-9 h-9 rounded-xl border border-transparent text-base active:scale-95 ${act}">${ico}</button>`;
                       }).join('')}
+                      <button onclick="editLunchNote('${iso}', 'lyckeby')" title="Kommentera maten" class="w-9 h-9 rounded-xl border text-base active:scale-95 ${lyckebyNote ? (dark ? 'bg-sky-900/70 border-sky-600' : 'bg-sky-100 border-sky-300') : (dark ? 'bg-slate-700/70 border-slate-600 opacity-70' : 'bg-white border-slate-200 opacity-70')}">💬</button>
                     </div>
                   </div>
                   <p class="text-sm mt-1">${lyckebyText}</p>
+                  ${lyckebyNote ? `<p class="text-xs font-semibold mt-1.5 px-2.5 py-1.5 rounded-lg border ${dark ? 'bg-sky-950/60 border-sky-800 text-sky-200' : 'bg-sky-50 border-sky-200 text-sky-900'}">💬 ${lyckebyNote}</p>` : ''}
                 </div>
               ` : ''}
               ${hagaText ? `
                 <div class="p-3 rounded-xl border ${dark ? 'bg-slate-800/70 border-slate-700' : 'bg-emerald-50/50 border-emerald-100'}">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold ${dark ? 'text-emerald-300' : 'text-emerald-700'}">${avatars.Nils || '🚀'} Hagaskolan</span>
-                    <div class="flex gap-1">
+                    <div class="flex items-center gap-1.5">
                       ${['down', 'neutral', 'up'].map(v => {
                         const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
                         const act = hagaRating === v ? (dark ? 'bg-amber-900 border-amber-500 opacity-100' : 'bg-amber-100 border-amber-400 opacity-100') : 'opacity-40 grayscale';
-                        return `<button onclick="rateLunch('${iso}', 'haga', '${v}')" class="w-7 h-7 rounded-lg border border-transparent text-sm ${act}">${ico}</button>`;
+                        return `<button onclick="rateLunch('${iso}', 'haga', '${v}')" class="w-9 h-9 rounded-xl border border-transparent text-base active:scale-95 ${act}">${ico}</button>`;
                       }).join('')}
+                      <button onclick="editLunchNote('${iso}', 'haga')" title="Kommentera maten" class="w-9 h-9 rounded-xl border text-base active:scale-95 ${hagaNote ? (dark ? 'bg-sky-900/70 border-sky-600' : 'bg-sky-100 border-sky-300') : (dark ? 'bg-slate-700/70 border-slate-600 opacity-70' : 'bg-white border-slate-200 opacity-70')}">💬</button>
                     </div>
                   </div>
                   <p class="text-sm mt-1">${hagaText}</p>
+                  ${hagaNote ? `<p class="text-xs font-semibold mt-1.5 px-2.5 py-1.5 rounded-lg border ${dark ? 'bg-sky-950/60 border-sky-800 text-sky-200' : 'bg-sky-50 border-sky-200 text-sky-900'}">💬 ${hagaNote}</p>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -831,6 +861,8 @@
         const hagaText = schoolMenus.haga[d.iso] || '';
         const lyckebyRating = lunchRatings[`${d.iso}_lyckeby`] || '';
         const hagaRating = lunchRatings[`${d.iso}_haga`] || '';
+        const lyckebyNote = lunchNotes[`${d.iso}_lyckeby`] || '';
+        const hagaNote = lunchNotes[`${d.iso}_haga`] || '';
 
         let cardCls;
         if (dark) {
@@ -846,48 +878,52 @@
         return `
           <div onclick="openDayDetail('${d.iso}')" class="cursor-pointer rounded-xl border p-2 flex flex-col justify-between ${minH} transition hover:ring-2 hover:ring-indigo-400/50 ${cardCls}">
             <div>
-              <div class="flex items-start justify-between border-b ${dark ? 'border-slate-800' : 'border-slate-100'} pb-1 mb-1.5">
+              <div class="flex items-start justify-between border-b ${dark ? 'border-slate-800' : 'border-slate-100'} pb-1.5 mb-1.5">
                 <div class="min-w-0">
                   <span class="${dayTitleSize} font-extrabold ${dark ? 'text-slate-100' : 'text-slate-900'} block truncate">${d.short} ${d.dateLabel}</span>
                   ${w ? `<span class="text-[11px] ${dark ? 'text-sky-400' : 'text-sky-700'} font-semibold">${w.icon} ${w.range}</span>` : ''}
                 </div>
-                <div class="flex items-center gap-0.5 shrink-0">
-                  ${d.isToday ? `<span class="text-[9px] font-bold bg-indigo-600 text-white px-1 py-0.5 rounded">IDAG</span>` : ''}
-                  <button onclick="event.stopPropagation(); openQuickModal('${d.iso}')" title="Lägg till" class="w-5 h-5 rounded font-bold text-xs flex items-center justify-center ${dark ? 'bg-slate-800 hover:bg-indigo-900 text-slate-300' : 'bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700'}">+</button>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${d.isToday ? `<span class="text-[9px] font-bold bg-indigo-600 text-white px-1.5 py-0.5 rounded">IDAG</span>` : ''}
+                  <button onclick="event.stopPropagation(); openQuickModal('${d.iso}')" title="Lägg till" class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center active:scale-95 ${dark ? 'bg-slate-800 hover:bg-indigo-900 text-slate-200' : 'bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700'}">+</button>
                 </div>
               </div>
 
               ${(!d.isWeekend && (lyckebyText || hagaText)) ? `
-                <div class="rounded-lg p-1.5 mb-1.5 ${lunchTextSize} border space-y-1.5 ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
+                <div class="rounded-lg p-1.5 mb-1.5 ${lunchTextSize} border space-y-2 ${dark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200/70'}">
                   ${lyckebyText ? `
                     <div>
                       <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug ${isSingleWeekMode ? 'line-clamp-3' : 'line-clamp-2'}" title="Lyckebyskolan: ${lyckebyText}">
                         <span class="font-bold ${dark ? 'text-indigo-300' : 'text-indigo-700'}">${avatars.Elsa || '🦊'} Lyckeby:</span> ${lyckebyText}
                       </p>
-                      <div class="flex justify-end gap-0.5 mt-0.5">
+                      ${lyckebyNote ? `<p class="text-[10px] font-semibold mt-0.5 truncate ${dark ? 'text-sky-300' : 'text-sky-700'}" title="${lyckebyNote}">💬 ${lyckebyNote}</p>` : ''}
+                      <div class="flex justify-end items-center gap-1 mt-1">
                         ${['down', 'neutral', 'up'].map(v => {
                           const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
                           const act = lyckebyRating === v
                             ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
-                            : 'opacity-35 grayscale hover:opacity-80';
-                          return `<button onclick="event.stopPropagation(); rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-4 h-4 text-[9px] rounded border border-transparent ${act}">${ico}</button>`;
+                            : 'opacity-40 grayscale hover:opacity-90';
+                          return `<button onclick="event.stopPropagation(); rateLunch('${d.iso}', 'lyckeby', '${v}')" class="w-6 h-6 text-xs rounded-md border border-transparent flex items-center justify-center active:scale-95 ${act}">${ico}</button>`;
                         }).join('')}
+                        <button onclick="event.stopPropagation(); editLunchNote('${d.iso}', 'lyckeby')" title="Kommentera maten" class="w-6 h-6 text-xs rounded-md border flex items-center justify-center active:scale-95 ${lyckebyNote ? (dark ? 'bg-sky-900/70 border-sky-600 opacity-100' : 'bg-sky-100 border-sky-300 opacity-100') : (dark ? 'border-slate-700 opacity-45 hover:opacity-90' : 'border-slate-200 opacity-45 hover:opacity-90')}">💬</button>
                       </div>
                     </div>
                   ` : ''}
                   ${hagaText ? `
-                    <div class="${lyckebyText ? `pt-1 border-t ${dark ? 'border-slate-700/60' : 'border-slate-200/60'}` : ''}">
+                    <div class="${lyckebyText ? `pt-1.5 border-t ${dark ? 'border-slate-700/60' : 'border-slate-200/60'}` : ''}">
                       <p class="${dark ? 'text-slate-200' : 'text-slate-700'} leading-snug ${isSingleWeekMode ? 'line-clamp-3' : 'line-clamp-2'}" title="Hagaskolan: ${hagaText}">
                         <span class="font-bold ${dark ? 'text-emerald-300' : 'text-emerald-700'}">${avatars.Nils || '🚀'} Haga:</span> ${hagaText}
                       </p>
-                      <div class="flex justify-end gap-0.5 mt-0.5">
+                      ${hagaNote ? `<p class="text-[10px] font-semibold mt-0.5 truncate ${dark ? 'text-sky-300' : 'text-sky-700'}" title="${hagaNote}">💬 ${hagaNote}</p>` : ''}
+                      <div class="flex justify-end items-center gap-1 mt-1">
                         ${['down', 'neutral', 'up'].map(v => {
                           const ico = v === 'down' ? '👎' : (v === 'neutral' ? '😐' : '👍');
                           const act = hagaRating === v
                             ? (dark ? 'bg-amber-900/70 border-amber-600 opacity-100' : 'bg-amber-100 border-amber-300 opacity-100')
-                            : 'opacity-35 grayscale hover:opacity-80';
-                          return `<button onclick="event.stopPropagation(); rateLunch('${d.iso}', 'haga', '${v}')" class="w-4 h-4 text-[9px] rounded border border-transparent ${act}">${ico}</button>`;
+                            : 'opacity-40 grayscale hover:opacity-90';
+                          return `<button onclick="event.stopPropagation(); rateLunch('${d.iso}', 'haga', '${v}')" class="w-6 h-6 text-xs rounded-md border border-transparent flex items-center justify-center active:scale-95 ${act}">${ico}</button>`;
                         }).join('')}
+                        <button onclick="event.stopPropagation(); editLunchNote('${d.iso}', 'haga')" title="Kommentera maten" class="w-6 h-6 text-xs rounded-md border flex items-center justify-center active:scale-95 ${hagaNote ? (dark ? 'bg-sky-900/70 border-sky-600 opacity-100' : 'bg-sky-100 border-sky-300 opacity-100') : (dark ? 'border-slate-700 opacity-45 hover:opacity-90' : 'border-slate-200 opacity-45 hover:opacity-90')}">💬</button>
                       </div>
                     </div>
                   ` : ''}
