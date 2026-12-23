@@ -250,7 +250,7 @@
     let countdownConfig = { title: 'Jullov 🎄', date: '2026-12-22' };
     let lunchRatings = {}; // format: { '2026-12-01_lyckeby': 'up' | 'neutral' | 'down' }
     let unseenHomeworkIds = [];
-    let packedBagState = JSON.parse(localStorage.getItem('veckokollen_packed') || '{}');
+    let packedBagState = {}; // Synkas via Supabase (_packed_bag)
 
     const avatarChoices = ['🦊', '🐱', '🦄', '⚽', '🎨', '🚀', '🦖', '🎮', '🚴', '☕', '🎸', '🌟'];
 
@@ -394,6 +394,8 @@
         profRes.data.forEach(p => {
           if (p.person === '_countdown' && p.avatar) {
             try { countdownConfig = JSON.parse(p.avatar); } catch(e) {}
+          } else if (p.person === '_packed_bag' && p.avatar) {
+            try { packedBagState = JSON.parse(p.avatar); } catch(e) { packedBagState = {}; }
           } else if (p.person.startsWith('_mood_')) {
             const name = p.person.replace('_mood_', '');
             moods[name] = (p.avatar === '-' ? '' : p.avatar);
@@ -1055,10 +1057,13 @@
       };
     }
 
-    function togglePackedItem(key) {
+    async function togglePackedItem(key) {
       packedBagState[key] = !packedBagState[key];
-      localStorage.setItem('veckokollen_packed', JSON.stringify(packedBagState));
       render();
+      await db.from('profiles').upsert({
+        person: '_packed_bag',
+        avatar: JSON.stringify(packedBagState)
+      });
     }
 
     function renderPackBagChecklist(referenceIso) {
@@ -1071,7 +1076,7 @@
       const allRelevantEvents = [
         ...getExpandedEventsForWeek(),
         ...getExpandedEventsForDays(nextWeekDays)
-      ];
+      ].filter(isVisibleInChildView);
 
       const tomorrowEvents = allRelevantEvents.filter(e => {
         if (e.event_date !== nextIso || e.is_dinner) return false;
@@ -1252,6 +1257,14 @@
       return true;
     }
 
+    function isVisibleInChildView(ev) {
+      if (ev.status !== 'pending') return true;
+      const isFromWeeklyMail = (ev.title || '').startsWith('📩');
+      if (isFromWeeklyMail) return false;
+      if (!currentUser) return false;
+      return ev.person === currentUser || ev.created_by === currentUser || ev.person === 'Alla';
+    }
+
     function renderParentOverview() {
       const allWeekEvents = getExpandedEventsForWeek();
       const pendingCount = allWeekEvents.filter(e => e.status === 'pending').length;
@@ -1370,7 +1383,7 @@
     }
 
     function renderChildView() {
-      const events = getExpandedEventsForWeek();
+      const events = getExpandedEventsForWeek().filter(isVisibleInChildView);
       const tabs = document.getElementById('day-tabs');
       tabs.innerHTML = weekDays.map(d => {
         const hasPending = events.some(e => e.event_date === d.iso && e.status === 'pending');
@@ -1411,7 +1424,7 @@
 
         const nextWeekDays = buildWeekDays(weekOffset + 1);
         const nextMonday = nextWeekDays[0];
-        const nextWeekEvents = getExpandedEventsForDays(nextWeekDays);
+        const nextWeekEvents = getExpandedEventsForDays(nextWeekDays).filter(isVisibleInChildView);
         const nextMonEvents = nextWeekEvents.filter(e => e.event_date === nextMonday.iso);
         const nextMonLunch = schoolMenus.lyckeby[nextMonday.iso] || '';
         const nextWeekExams = homeworks.filter(h => !h.done && h.due_date >= nextWeekDays[0].iso && h.due_date <= nextWeekDays[6].iso);
