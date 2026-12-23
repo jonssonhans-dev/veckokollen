@@ -82,7 +82,7 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-xs font-semibold text-slate-500 mb-1">Typ</label>
-            <select id="qm-type" onchange="toggleModalFields()" class="w-full border border-slate-300 rounded-xl p-2 text-base bg-white">
+            <select id="qm-type" onchange="toggleModalFields()" class="w-full border border-slate-300 rounded-xl p-2 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
               <option value="event">📅 Aktivitet</option>
               <option value="dinner">🍽️ Middag</option>
               <option value="homework">📚 Läxa / Prov</option>
@@ -90,7 +90,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-500 mb-1">Gäller</label>
-            <select id="qm-person" class="w-full border border-slate-300 rounded-xl p-2 text-base bg-white">
+            <select id="qm-person" class="w-full border border-slate-300 rounded-xl p-2 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
               <option value="Elsa">Elsa</option>
               <option value="Nils">Nils</option>
               <option value="Pappa">Pappa</option>
@@ -100,19 +100,19 @@
         </div>
         <div>
           <label for="qm-title" class="block text-xs font-semibold text-slate-500 mb-1">Titel</label>
-          <input type="text" id="qm-title" autocomplete="off" autocorrect="off" required placeholder="Vad händer / Middagsrätt / Läxa..." class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white text-slate-900">
+          <input type="text" id="qm-title" autocomplete="off" autocorrect="off" required placeholder="Vad händer / Middagsrätt / Läxa..." class="w-full border border-slate-300 rounded-xl p-2.5 text-base bg-white text-slate-900 transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-xs font-semibold text-slate-500 mb-1">Datum</label>
-            <input type="date" id="qm-date" required class="w-full border border-slate-300 rounded-xl p-2 text-base bg-white">
+            <input type="date" id="qm-date" required class="w-full border border-slate-300 rounded-xl p-2 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
           </div>
           <div id="qm-time-box">
             <label class="block text-xs font-semibold text-slate-500 mb-1">Tid (valfritt)</label>
-            <input type="time" id="qm-time" class="w-full border border-slate-300 rounded-xl p-2 text-base bg-white">
+            <input type="time" id="qm-time" class="w-full border border-slate-300 rounded-xl p-2 text-base bg-white transition focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-300">
           </div>
         </div>
-        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl">Spara</button>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition focus:outline-none focus:ring-2 focus:ring-indigo-400">Spara</button>
       </form>
     </div>
   </div>
