@@ -124,6 +124,7 @@
     let countdownConfig = { title: 'Jullov 🎄', date: '2026-12-22' };
     let lunchRatings = {};
     let packedBagState = {}; // Synkas via Supabase (_packed_bag)
+    let hwStreaks = {};      // Synkas via Supabase (_hw_streak)
     let rawEvents = [];
     let homeworks = [];
     let schoolMenus = { lyckeby: {}, haga: {} };
@@ -162,6 +163,12 @@
       d.setUTCDate(d.getUTCDate() + 4 - dayNum);
       const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
       return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function getCurrentYearWeekKey() {
+      const now = new Date();
+      const wk = getISOWeekNumber(now);
+      return `${now.getFullYear()}-W${String(wk).padStart(2, '0')}`;
     }
 
     function buildWeekDays(offset = 0) {
@@ -291,6 +298,8 @@
             try { countdownConfig = JSON.parse(p.avatar); } catch (e) {}
           } else if (p.person === '_packed_bag' && p.avatar) {
             try { packedBagState = JSON.parse(p.avatar); } catch (e) { packedBagState = {}; }
+          } else if (p.person === '_hw_streak' && p.avatar) {
+            try { hwStreaks = JSON.parse(p.avatar); } catch (e) { hwStreaks = {}; }
           } else if (p.person.startsWith('_mood_')) {
             const name = p.person.replace('_mood_', '');
             moods[name] = (p.avatar === '-' ? '' : p.avatar);
@@ -306,8 +315,37 @@
       renderBoard();
     }
 
+    async function updateHomeworkStreak(person) {
+      const currentKey = getCurrentYearWeekKey();
+      const prev = hwStreaks[person] || { count: 0, lastWeek: '' };
+      if (prev.lastWeek === currentKey) return;
+
+      const lastWeekDate = new Date();
+      lastWeekDate.setDate(lastWeekDate.getDate() - 7);
+      const prevWeekKey = `${lastWeekDate.getFullYear()}-W${String(getISOWeekNumber(lastWeekDate)).padStart(2, '0')}`;
+
+      const nextCount = (prev.lastWeek === prevWeekKey) ? (prev.count + 1) : 1;
+      hwStreaks[person] = { count: nextCount, lastWeek: currentKey };
+
+      renderBoard();
+      await db.from('profiles').upsert({
+        person: '_hw_streak',
+        avatar: JSON.stringify(hwStreaks)
+      });
+    }
+
     async function togglePackedItem(key) {
       packedBagState[key] = !packedBagState[key];
+
+      // Rensa bort gamla avbockningar (datum tidigare än idag)
+      const todayIso = new Date().toISOString().split('T')[0];
+      Object.keys(packedBagState).forEach(k => {
+        const datePrefix = k.slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(datePrefix) && datePrefix < todayIso) {
+          delete packedBagState[k];
+        }
+      });
+
       renderBoard();
       await db.from('profiles').upsert({
         person: '_packed_bag',
@@ -436,12 +474,21 @@
     async function toggleHomework(id) {
       const hw = homeworks.find(h => h.id === id);
       if (!hw) return;
+      const wasDone = Boolean(hw.done);
       const target = hw.target_count || 1;
       const current = hw.completed_count ?? (hw.done ? target : 0);
       const nextCount = current >= target ? 0 : current + 1;
       hw.completed_count = nextCount;
       hw.done = nextCount >= target;
       renderBoard();
+
+      if (!wasDone && hw.done) {
+        const personOpenLeft = homeworks.filter(h => h.person === hw.person && !h.done).length;
+        if (personOpenLeft === 0) {
+          await updateHomeworkStreak(hw.person);
+        }
+      }
+
       await db.from('homeworks').update({ completed_count: nextCount, done: hw.done }).eq('id', id);
     }
 
@@ -744,18 +791,24 @@
 
       renderPackBagPanel(dark);
 
+      const streakBadges = ['Elsa', 'Nils']
+        .filter(name => (hwStreaks[name]?.count || 0) > 0)
+        .map(name => `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border ${dark ? 'bg-orange-950/70 text-orange-300 border-orange-800' : 'bg-orange-100 text-orange-800 border-orange-200'}">🔥 ${name}: ${hwStreaks[name].count} v</span>`)
+        .join('');
+
       const openTasks = homeworks.filter(h => !h.done);
       const hwPanel = document.getElementById('homework-panel');
       hwPanel.className = `rounded-2xl border p-3 shadow-xs flex-1 transition-colors ${dark ? 'bg-slate-900/90 border-rose-900/50' : 'bg-rose-50/80 border-rose-200'}`;
 
       hwPanel.innerHTML = `
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-1.5">
             <h2 class="text-[11px] font-extrabold uppercase tracking-wider ${dark ? 'text-rose-300' : 'text-rose-900'}">📚 Läxor</h2>
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${dark ? 'bg-rose-950 text-rose-200 border border-rose-800' : 'bg-rose-200 text-rose-950'}">${openTasks.length} kvar</span>
           </div>
           <button onclick="openQuickModal('${todayIso}', 'homework')" class="text-[10px] font-bold px-1.5 py-0.5 rounded-lg border ${dark ? 'bg-slate-800 border-slate-700 text-rose-300' : 'bg-white border-rose-200 text-rose-700'}">+</button>
         </div>
+        ${streakBadges ? `<div class="flex flex-wrap gap-1 mb-2">${streakBadges}</div>` : ''}
         <div class="space-y-1.5">
           ${homeworks.length === 0 ? `<p class="text-[11px] ${dark ? 'text-slate-500' : 'text-slate-500'} italic">Allt klart!</p>` : ''}
           ${homeworks.map(hw => {
